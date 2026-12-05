@@ -208,16 +208,16 @@ test('a partial or invalid SE gateway trio is named in the gate\'s reason (fixed
 test('choose with the airline pack: on auto the lab\'s own tool server answers (an SE copy is not known to carry the airline tools) and no probe is made; a forced SE and the software pack are unchanged', async () => {
   const log = [];
   const auto = createProviders({ setting: 'auto', real: mkReal(), local: mkLocal('ready'), fetchImpl: okFetch(log, 200) });
-  const air = await auto.choose({ capability: 'tools', pack: 'airline' });
+  const air = await auto.choose({ capability: 'tools', pack: 'airlines' });
   assert.deepEqual([air.provider, air.why, air.answeredBy], ['local', 'auto-airline-local', 'tool server (local)']); assert.equal(log.length, 0, 'the SE probe is not consulted');
   assert.deepEqual((await auto.choose({ capability: 'tools', pack: 'software' })).why, 'auto-se-ok', 'software still prefers a healthy SE copy');
   assert.equal((await auto.choose({ capability: 'tools' })).why, 'auto-se-ok');
   // Local not up: the airline pack falls to SE only when SE is configured and answers; otherwise nothing answers.
   const down = createProviders({ setting: 'auto', real: mkReal(), local: mkLocal('failed'), fetchImpl: okFetch([], 200) });
-  assert.equal((await down.choose({ capability: 'tools', pack: 'airline' })).why, 'auto-se-ok');
-  assert.equal(await createProviders({ setting: 'auto', real: mkReal({ toolsSe: null }), local: mkLocal('failed'), fetchImpl: okFetch([], 200) }).choose({ capability: 'tools', pack: 'airline' }), null);
+  assert.equal((await down.choose({ capability: 'tools', pack: 'airlines' })).why, 'auto-se-ok');
+  assert.equal(await createProviders({ setting: 'auto', real: mkReal({ toolsSe: null }), local: mkLocal('failed'), fetchImpl: okFetch([], 200) }).choose({ capability: 'tools', pack: 'airlines' }), null);
   const forced = createProviders({ setting: 'se', real: mkReal(), local: mkLocal('ready'), fetchImpl: okFetch([], 200) });
-  assert.equal((await forced.choose({ capability: 'tools', pack: 'airline' })).why, 'forced'); assert.equal((await forced.choose({ capability: 'tools', pack: 'airline' })).provider, 'se');
+  assert.equal((await forced.choose({ capability: 'tools', pack: 'airlines' })).why, 'forced'); assert.equal((await forced.choose({ capability: 'tools', pack: 'airlines' })).provider, 'se');
 });
 
 test('info().authorize is on only when the lab\'s own tool server is the chosen provider and is ready (never for AAG_PROVIDER=se, never while it is down)', () => {
@@ -234,7 +234,7 @@ test('a booking that stays on the lab\'s own steps while PingOne Authorize is se
   const { realGate } = await import('../src/realGate.js');
   const { loadCast } = await import('../src/cast.js');
   const { MANIFEST } = await import('../src/manifest.js');
-  const cast = loadCast(undefined, 'airline');
+  const cast = loadCast(undefined, 'airlines');
   const uc = MANIFEST.usecases.find((u) => u.id === 'UC7');
   const down = createProviders({ setting: 'auto', real: mkReal({ gateway: null, toolsSe: null }), local: mkLocal('failed') });
   const plain = realGate(uc, cast, down.snapshot());

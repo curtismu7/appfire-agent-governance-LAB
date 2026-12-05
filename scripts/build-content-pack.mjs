@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_CAST, DEFAULT_VERTICAL } from '../server/src/cast.js';
 import { buildStory } from '../server/src/story.js';
+import { TITLE } from '../server/src/data.js';
 import { MANIFEST, TRACKS } from '../server/src/manifest.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -31,9 +32,9 @@ export function buildPack() {
   return {
     schema: 'demo-content-pack/1',
     id: 'aeroguard-agent-governance-lab',
-    title: 'AeroGuard Agent Governance Demo Lab',
+    title: TITLE,
     version,
-    demo: { id: 'aeroguard-agent-governance-lab', name: 'AeroGuard Agent Governance Demo Lab', catalog: 'D000', baseUrl: 'http://localhost:7814', doctor: '/api/health', tags: ['aeroguard-agent-governance', 'token-exchange', 'act-claim', 'authorize', 'gateway', 'step-up', 'hitl', 'ciba', 'attacks'] },
+    demo: { id: 'aeroguard-agent-governance-lab', name: TITLE, catalog: 'D000', baseUrl: 'http://localhost:7814', doctor: '/api/health', tags: ['aeroguard-agent-governance', 'token-exchange', 'act-claim', 'authorize', 'gateway', 'step-up', 'hitl', 'ciba', 'attacks'] },
     glossary: [
       { id: 'aeroguard-agent-governance', term: 'Customer-facing agent', definition: `An AI agent that acts for a customer: it asks for a list of trips, a flight booking, a flight status. ${NOTE}`, aliases: ['customer agent'] },
       { id: 'delegation', term: 'Delegation with an act claim', definition: `RFC 8693 token exchange mints a delegated token whose sub is the customer and whose act claim names the agent. Delegation, not impersonation. ${NOTE}`, aliases: ['act claim', 'on behalf of'] },

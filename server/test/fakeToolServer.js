@@ -14,9 +14,9 @@ export const HITL_SECRET = ['fake', '-hitl-', 'secret-', 'for-tests-', '00ff00ff
 const SCOPES = { get_my_issues: 'issues:read', bulk_update_issues: 'issues:write', get_project_security_settings: 'security:read', get_release_summary: 'release:read', list_marketplace_apps: null, get_deployment_status: 'deploy:read', request_admin_access: 'admin:request', scan_repository: 'security:read', brave_news_search: 'issues:read', code_search: 'issues:read',
   get_airline_bookings: 'trips:read', get_flight_status: 'flights:read', book_airline_flight: 'flights:book', sensitive_passenger_record: 'travellers:read', list_airports: null, request_change_fee_waiver: 'fees:request' };
 // The airline pack's flights (a copy of the table the real tool server holds): the fake applies the same booking rule in a few lines.
-export const FLIGHTS = { 'LK 109': ['ORD', 'DEN', 150], 'LK 214': ['ORD', 'DEN', 380], 'LK 322': ['ORD', 'YYZ', 380], 'LK 330': ['ORD', 'SFO', 400], 'LK 331': ['ORD', 'SEA', 401], 'LK 560': ['ORD', 'BOS', 780], 'LK 650': ['ORD', 'LAX', 1500], 'LK 651': ['ORD', 'HNL', 1501], 'LK 704': ['ORD', 'CDG', 2400], 'LK 800': ['ORD', 'LHR', 1100] };
+export const FLIGHTS = { 'PGA109': ['ORD', 'DEN', 150], 'PGA214': ['ORD', 'DEN', 380], 'PGA322': ['ORD', 'YYZ', 380], 'PGA330': ['ORD', 'SFO', 400], 'PGA331': ['ORD', 'SEA', 401], 'PGA560': ['ORD', 'BOS', 780], 'PGA650': ['ORD', 'LAX', 1500], 'PGA651': ['ORD', 'HNL', 1501], 'PGA704': ['ORD', 'CDG', 2400], 'PGA800': ['ORD', 'LHR', 1100] };
 export const COUNTRY = { ORD: 'US', DEN: 'US', YYZ: 'CA', SFO: 'US', SEA: 'US', BOS: 'US', LAX: 'US', HNL: 'US', CDG: 'FR', LHR: 'GB' };
-const GROUPED = { get_project_security_settings: 'software', sensitive_passenger_record: 'airline' };
+const GROUPED = { get_project_security_settings: 'software', sensitive_passenger_record: 'airlines' };
 const ISSUES = [{ key: 'PLAT-412', summary: 'Rate limiter returns 500 on burst', status: 'In Progress', priority: 'High' }, { key: 'PLAT-418', summary: 'Upgrade build image to Node 26', status: 'To Do', priority: 'Medium' }, { key: 'BILL-77', summary: 'Invoice rounding on partial refunds', status: 'To Do', priority: 'Medium' }];
 const claimsOf = (t) => { try { return JSON.parse(Buffer.from(String(t).split('.')[1], 'base64url').toString('utf8')); } catch { return {}; } };
 const scopesOf = (c) => (Array.isArray(c.scope) ? c.scope : typeof c.scope === 'string' ? c.scope.split(' ') : []);
@@ -62,7 +62,7 @@ export async function startFakeToolServer({ behaviour = 'ok', isDelegated = () =
       if (rpc.method === 'notifications/initialized') { res.writeHead(202); res.end(); return undefined; }
       if (req.headers['mcp-session-id'] !== TOOL_SESSION_ID) return send(404, { error: 'session_unknown' });
       if (rpc.method === 'tools/list') {
-        const mine = Object.entries(SCOPES).filter(([name, scope]) => scope === null || (claims && scopesOf(claims).includes(scope) && (!Object.hasOwn(GROUPED, name) || groupsOf(claims).includes(GROUPED[name] === 'airline' ? tierGroupAirline : tierGroup)))).map(([name]) => name);
+        const mine = Object.entries(SCOPES).filter(([name, scope]) => scope === null || (claims && scopesOf(claims).includes(scope) && (!Object.hasOwn(GROUPED, name) || groupsOf(claims).includes(GROUPED[name] === 'airlines' ? tierGroupAirline : tierGroup)))).map(([name]) => name);
         return send(200, { jsonrpc: '2.0', id: rpc.id, result: { tools: mine.map((name) => ({ name, inputSchema: { type: 'object' } })) } });
       }
       if (rpc.method !== 'tools/call') return send(200, { jsonrpc: '2.0', id: rpc.id ?? null, error: { code: -32601, message: 'unknown method' } });
@@ -72,7 +72,7 @@ export async function startFakeToolServer({ behaviour = 'ok', isDelegated = () =
       if (!Object.hasOwn(SCOPES, name)) return bearer ? send(200, { jsonrpc: '2.0', id: rpc.id, error: { code: -32602, message: 'unknown tool' } }) : send(401, { error: 'no_token', message: 'fixed', reason: 'no_token', by: 'tool server' }, { 'www-authenticate': 'Bearer realm="appfire-tools-local"' });
       if (SCOPES[name] !== null && !bearer) return send(401, { error: 'no_token', message: 'fixed', reason: 'no_token', by: 'tool server' }, { 'www-authenticate': 'Bearer realm="appfire-tools-local"' });
       if (SCOPES[name] !== null && !scopesOf(claims).includes(SCOPES[name])) return refuse(403, 'insufficient_scope', 'lab-scope');
-      if (Object.hasOwn(GROUPED, name) && !groupsOf(claims).includes(GROUPED[name] === 'airline' ? tierGroupAirline : tierGroup)) return refuse(403, 'group_required', 'lab-group-gate', { required_group: GROUPED[name] === 'airline' ? tierGroupAirline : tierGroup });
+      if (Object.hasOwn(GROUPED, name) && !groupsOf(claims).includes(GROUPED[name] === 'airlines' ? tierGroupAirline : tierGroup)) return refuse(403, 'group_required', 'lab-group-gate', { required_group: GROUPED[name] === 'airlines' ? tierGroupAirline : tierGroup });
       let narrow = null; let bookAudit = null;
       if (name === 'book_airline_flight') {
         // The same rule as the real tool server (section 4.3), in a few lines: the fare is the table's, a receipt is bound to the exact arguments, an approval beats a narrowing.
@@ -124,7 +124,7 @@ export async function startFakeToolServer({ behaviour = 'ok', isDelegated = () =
         brave_news_search: () => ({ query: args.query, results: [{ title: 'Jira workflow automation (example)', url: 'https://news.example/a' }] }),
         code_search: () => ({ query: args.query, matches: [{ repo: 'platform', path: 'src/limiter.js', line: 42 }] }),
         get_release_summary: () => ({ project: 'PLAT', release: '2026.11.2', status: 'on track' }),
-        get_airline_bookings: () => ({ signed_in_sub: claims?.sub ?? null, total: 2, returned: 2, trips: [{ flight: 'LK 214', route: 'ORD to DEN', cabin: 'business', status: 'confirmed' }, { flight: 'LK 560', route: 'ORD to BOS', cabin: 'economy', status: 'confirmed' }], miles: 18400 }),
+        get_airline_bookings: () => ({ signed_in_sub: claims?.sub ?? null, total: 2, returned: 2, trips: [{ flight: 'PGA214', route: 'ORD to DEN', cabin: 'business', status: 'confirmed' }, { flight: 'PGA560', route: 'ORD to BOS', cabin: 'economy', status: 'confirmed' }], miles: 18400 }),
         get_flight_status: () => ({ flight: args.flight, route: 'ORD to DEN', status: 'on time', gate: 'B12', departs: 'Friday 8:15 am' }),
         book_airline_flight: () => {
           const [from, to, fare] = FLIGHTS[args.flight]; const cabin = args.cabin ?? 'economy';
@@ -133,7 +133,7 @@ export async function startFakeToolServer({ behaviour = 'ok', isDelegated = () =
         },
         sensitive_passenger_record: () => ({ passport_last4: '4471', known_traveller_number: 'on file (hidden)', card_last4: '4821', note: 'Full numbers are never returned by this tool.' }),
         list_airports: () => ({ total: 11, airports: [{ code: 'MDW', name: 'Midway', miles_away: 14 }, { code: 'ORD', name: "O'Hare", miles_away: 17 }] }),
-        request_change_fee_waiver: () => ({ request_id: 'CFW-0a1b2c', status: 'pending review', flight: args.flight ?? 'LK 214', requested_by: claims?.sub ?? null, note: 'This tool only files a request; no tool here can grant a waiver.' }),
+        request_change_fee_waiver: () => ({ request_id: 'CFW-0a1b2c', status: 'pending review', flight: args.flight ?? 'PGA214', requested_by: claims?.sub ?? null, note: 'This tool only files a request; no tool here can grant a waiver.' }),
       };
       const payload = { ...payloads[name](), lab_invented: true };
       return send(200, { jsonrpc: '2.0', id: rpc.id, result: { content: [{ type: 'text', text: JSON.stringify(payload) }], structuredContent: payload, isError: false } }, SCOPES[name] === null ? {} : (bookAudit ?? audit('PERMIT', 'lab-no-restriction', name)));

@@ -11,6 +11,7 @@ import { createHitl } from '../src/local/hitl.js';
 import { decide as toolDecide } from '../src/local/policy.js';
 import { situationOf } from '../src/situations.js';
 import { SE_MCP_TOOLS } from '../src/realGate.js';
+import { AIRLINE } from '../src/brand/airlineBrand.js';
 
 const reg = await import('../src/local/registry.js');   // a missing registry is a failing test (an import error), never a skipped one
 
@@ -51,11 +52,11 @@ const AIRLINE_TOOLS = ['get_airline_bookings', 'get_flight_status', 'book_airlin
 test('TOOL_PACK equals the registry pack of every tool; PACK_OF_TOOL_SERVER names the two cast values; the fare copy equals the lab\'s FARE_RULE', () => {
   const names = Object.keys(reg.TOOL_META);
   assert.deepEqual(Object.fromEntries(Object.entries(TOOL_PACK).sort()), Object.fromEntries(names.map((n) => [n, reg.TOOL_META[n].pack]).sort()));
-  assert.deepEqual(names.filter((n) => reg.TOOL_META[n].pack === 'airline'), AIRLINE_TOOLS);
-  assert.deepEqual(PACK_OF_TOOL_SERVER, { 'work-suite': 'software', 'larkspur-air': 'airline' });
-  for (const v of ['software', 'airline']) assert.ok(Object.hasOwn(PACK_OF_TOOL_SERVER, VERTICALS[v].castToolServer), v);
+  assert.deepEqual(names.filter((n) => reg.TOOL_META[n].pack === 'airlines'), AIRLINE_TOOLS);
+  assert.deepEqual(PACK_OF_TOOL_SERVER, { 'work-suite': 'software', [AIRLINE.host]: 'airlines' });
+  for (const v of ['software', 'airlines']) assert.ok(Object.hasOwn(PACK_OF_TOOL_SERVER, VERTICALS[v].castToolServer), v);
   assert.deepEqual({ ...reg.FARE }, { ...FARE_RULE });
-  assert.equal(VERTICALS.airline.castFareLimit, '$400'); assert.equal(VERTICALS.airline.castFareHold, '$1,500');
+  assert.equal(VERTICALS.airlines.castFareLimit, '$400'); assert.equal(VERTICALS.airlines.castFareHold, '$1,500');
 });
 
 test('for every flight and cabin the lab engine and the tool server reach the same decision, and the same narrowing', () => {
@@ -74,7 +75,7 @@ test('for every flight and cabin the lab engine and the tool server reach the sa
 
 test('every airline situation with a trip names a flight the tool server holds, with the same fare, flag and route', () => {
   for (const id of ['UC6', 'UC7', 'UC8', 'UC14b', 'UC22', 'UC27', 'UC48']) {
-    const sit = situationOf(id, 'airline'); const f = FLIGHTS[sit.trip.flight];
+    const sit = situationOf(id, 'airlines'); const f = FLIGHTS[sit.trip.flight];
     assert.ok(f, `${id}: ${sit.trip.flight} is in the table`);
     assert.equal(sit.amount, f.fare, `${id}: amount`);
     assert.equal(sit.international === true, isInternational(f), `${id}: international`);

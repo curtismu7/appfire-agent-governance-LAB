@@ -104,7 +104,7 @@ test('every descriptor is strict, names its scope and carries the control field'
 const GOOD = {
   get_my_issues: {}, bulk_update_issues: { project: 'PLAT', issue_count: 5 }, get_project_security_settings: {}, get_release_summary: {}, list_marketplace_apps: {},
   get_deployment_status: {}, request_admin_access: { role: 'project-admin', reason: 'because' }, scan_repository: { repo: 'platform' }, brave_news_search: { query: 'q' }, code_search: { query: 'q' },
-  get_airline_bookings: {}, get_flight_status: {}, book_airline_flight: { flight: 'LK 214' }, sensitive_passenger_record: {}, list_airports: {}, request_change_fee_waiver: { reason: 'because' },
+  get_airline_bookings: {}, get_flight_status: {}, book_airline_flight: { flight: 'PGA214' }, sensitive_passenger_record: {}, list_airports: {}, request_change_fee_waiver: { reason: 'because' },
 };
 test('every tool: its good call passes, an extra key and a wrong type are -32602, defaults are applied', async () => {
   const tok = FULL();

@@ -10,6 +10,7 @@ import { get, post, put, run, W, withServer, MOCK_OK } from './helpers.js';
 import { SECRETS, NEEDLE } from './secrets.js';
 import { createLive, liveConfig } from '../src/live.js';
 import { settingsFor } from './fakePingone.js';
+import { AIRLINE } from '../src/brand/airlineBrand.js';
 
 test('GET /api/health is demo-health/1, public, GET only, no store, small', async () => {
   await withServer(async (url) => {
@@ -74,7 +75,7 @@ test('GET /api/usecases is grouped by track, all 87, filterable by track and ver
   await withServer(async (url) => {
     const j = await (await get(url, '/api/usecases')).json();
     assert.equal(j.total, 87); assert.deepEqual(j.tracks.map((t) => [t.track, t.count]), Object.entries(TRACKS));
-    assert.equal(j.vertical, 'airline', 'the default vertical is AeroGuard Air'); assert.equal(j.pack, 'full'); assert.match(j.source.commit, /^[0-9a-f]{40}$/);
+    assert.equal(j.vertical, 'airlines', `the default vertical is ${AIRLINE.name}`); assert.equal(j.pack, 'full'); assert.match(j.source.commit, /^[0-9a-f]{40}$/);
     const hc = await (await get(url, '/api/usecases?vertical=healthcare&track=controls')).json();
     assert.equal(hc.total, 16); assert.equal(hc.tracks.length, 1);
     assert.equal(hc.tracks[0].usecases.find((u) => u.id === 'UC6').tool, 'pay_bill');
@@ -104,13 +105,13 @@ test('bad query values are 400 with fixed text, and nothing typed comes back', a
     assert.equal((await get(url, '/api/story?vertical=nope')).status, 400);
     assert.equal((await get(url, '/api/story?vertical=government')).status, 501);
     const s = await (await get(url, '/api/story?vertical=retail')).json();
-    assert.equal(s.cast.castBrand, 'AeroGuard Retail Suite'); assert.equal(s.total, 87); assert.ok(!JSON.stringify(s).includes('{{'));
+    assert.equal(s.cast.castBrand, `${AIRLINE.shortName} Retail Suite`); assert.equal(s.total, 87); assert.ok(!JSON.stringify(s).includes('{{'));
     const sw = await (await get(url, '/api/story?vertical=software')).json();
-    assert.equal(sw.cast.castBrand, 'AeroGuard Work Suite'); assert.equal(sw.cast.castUnit, 'issues'); assert.ok(!JSON.stringify(sw).includes('{{'));
-    assert.deepEqual(sw.fullVerticals, ['airline', 'banking', 'healthcare', 'retail', 'software']);
-    const air = await (await get(url, '/api/story?vertical=airline')).json();
-    assert.equal(air.cast.castBrand, 'AeroGuard Air'); assert.equal(air.cast.castFareLimit, '$400'); assert.equal(air.cast.castFareHold, '$1,500'); assert.ok(!JSON.stringify(air).includes('{{'));
-    assert.equal((await (await get(url, '/api/story')).json()).vertical, 'airline');
+    assert.equal(sw.cast.castBrand, `${AIRLINE.shortName} Work Suite`); assert.equal(sw.cast.castUnit, 'issues'); assert.ok(!JSON.stringify(sw).includes('{{'));
+    assert.deepEqual(sw.fullVerticals, ['airlines', 'banking', 'healthcare', 'retail', 'software']);
+    const air = await (await get(url, '/api/story?vertical=airlines')).json();
+    assert.equal(air.cast.castBrand, AIRLINE.name); assert.equal(air.cast.castFareLimit, '$400'); assert.equal(air.cast.castFareHold, '$1,500'); assert.ok(!JSON.stringify(air).includes('{{'));
+    assert.equal((await (await get(url, '/api/story')).json()).vertical, 'airlines');
   });
 });
 
@@ -162,7 +163,7 @@ test('POST /api/run/:id runs a use case in mock and returns the full record', as
 test('every one of the 87 use cases runs over HTTP and matches its expected outcome, in every full vertical', async () => {
   await withServer(async (url) => {
     let n = 0;
-    for (const v of ['airline', 'banking', 'healthcare', 'retail', 'software']) for (const uc of MANIFEST.usecases) {
+    for (const v of ['airlines', 'banking', 'healthcare', 'retail', 'software']) for (const uc of MANIFEST.usecases) {
       const ws = W(`all-${v}`);
       let r = await run(url, uc.id, { vertical: v }, ws);
       if (r.status === 409) { await post(url, '/api/reset', {}, ws); r = await run(url, uc.id, { vertical: v }, ws); } // a workspace holds 100 runs: Reset and go on
@@ -369,7 +370,7 @@ test('step 2: every use case says whether it is guided (33) or computed (54), an
       const r = (await run(url, id)).body;
       assert.equal(r.run.kind === 'guided', u.guided, id);
     }
-    assert.deepEqual(all.find((u) => u.id === 'UC7').labInputs, { amount: 380, trip: { flight: 'LK 214', from: 'ORD', to: 'DEN', city: 'Denver', day: 'Friday', cabin: 'business' } }, 'the default (airline) pack stages its own booking');
+    assert.deepEqual(all.find((u) => u.id === 'UC7').labInputs, { amount: 380, trip: { flight: 'PGA214', from: 'ORD', to: 'DEN', city: 'Denver', day: 'Friday', cabin: 'business' } }, 'the default (airline) pack stages its own booking');
     const bankUc7 = await (await get(url, '/api/usecases/UC7?vertical=banking')).json(); assert.deepEqual(bankUc7.usecase.labInputs, { amount: 600 });
     assert.deepEqual(all.find((u) => u.id === 'UC5').labInputs, { event: 'insufficient-scope' });
     assert.deepEqual(all.find((u) => u.id === 'UC1').labInputs, {});
@@ -380,12 +381,12 @@ test('step 2: every use case says whether it is guided (33) or computed (54), an
 
 test('step 2: the built web app is served from the same origin with a same-origin CSP, any non-API path gets the page, and /api never does', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cal-dist-'));
-  fs.writeFileSync(path.join(dir, 'index.html'), '<!doctype html><title>AeroGuard Agent Governance Demo Lab</title><div id="root"></div>');
+  fs.writeFileSync(path.join(dir, 'index.html'), `<!doctype html><title>${AIRLINE.shortName} Agent Governance Demo Lab</title><div id="root"></div>`);
   fs.mkdirSync(path.join(dir, 'assets')); fs.writeFileSync(path.join(dir, 'assets', 'a.js'), 'export {}');
   try {
     await withServer(async (url) => {
       const page = await get(url, '/');
-      assert.equal(page.status, 200); assert.match(await page.text(), /AeroGuard Agent Governance Demo Lab/);
+      assert.equal(page.status, 200); assert.ok((await page.text()).includes(`${AIRLINE.shortName} Agent Governance Demo Lab`));
       const csp = page.headers.get('content-security-policy');
       assert.match(csp, /default-src 'self'/); assert.match(csp, /script-src 'self'/); assert.match(csp, /connect-src 'self'/); assert.match(csp, /frame-ancestors 'none'/);
       assert.ok(!/unsafe-eval|https?:/.test(csp), 'no eval and no foreign origin in the CSP');

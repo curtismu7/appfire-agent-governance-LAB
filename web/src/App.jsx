@@ -21,7 +21,7 @@ import { SET_KEY, activeSet, promptsInSet, savedSet } from "./demoSet";
 import SetupSidebar, { VerticalSelect } from "./components/SetupSidebar";
 import Rail from "./rail/Rail";
 import { getJson, postJson, postJsonStream, resetWorkspace } from "./api";
-import { BANNER_HOSTED, BANNER_LOCAL, DEFAULT_VERTICAL, EXTRAS, OWN_TOOL_VERTICALS, focusHop, holdWords, newTraceparent, notRunText, pickFullPack, ranCount, setUseCaseTitles, titleOfUc } from "./lib";
+import { BANNER_HOSTED, BANNER_LOCAL, DEFAULT_VERTICAL, EXTRAS, LAB_TITLE, OWN_TOOL_VERTICALS, focusHop, holdWords, newTraceparent, notRunText, pickFullPack, ranCount, setUseCaseTitles, titleOfUc } from "./lib";
 import { matchPrompt, pickStands, reasoningOf } from "./chat";
 import { isHandoff } from "./handoff";
 const opensApp = (p) => p.route === "Hand off";
@@ -531,7 +531,7 @@ export default function App() {
       <header className="shell-bar">
         <div className="shell-brand">
           <span className="shell-logo" aria-hidden="true">AG</span>
-          <h1 className="shell-name">AeroGuard Agent Governance Demo Lab</h1>
+          <h1 className="shell-name">{LAB_TITLE}</h1>
         </div>
         {!presenter && (
           <nav className="shell-nav" aria-label="Agent areas">

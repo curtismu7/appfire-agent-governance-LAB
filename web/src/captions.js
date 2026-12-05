@@ -3,7 +3,9 @@
 // caption). Customer-safe by rule: plain words, no tenant or client identifiers, no numbers the lab invented, and HIVE only in the session brief's own words
 // (back-end data policy and which MCP servers may be used; never called here). `agenda` ties a step to one of the seven walkthrough steps in demoGuide.js.
 // `deny` and `held` replace `say` when the step ended that way; a step the run never went through (verdict skip) always gets NOT_IN_PATH.
-// No imports on purpose: the server test loads this file as plain ESM.
+// One import only, the shared brand file beside it (src/brand/airlineBrand.js, plain ESM with a full specifier and no imports of its own), so the server
+// test still loads this file as plain ESM under node --test.
+import { AIRLINE } from "./brand/airlineBrand.js";
 
 export const NOT_IN_PATH = {
   say: "This step is not part of this run. The lab lists it so you can say what it would do in a flow that needs it, and that it was not used here.",
@@ -11,7 +13,7 @@ export const NOT_IN_PATH = {
 };
 
 export const CAPTIONS = {
-  website: { agenda: "start", say: "The person is in the AeroGuard application, signed in as themselves. Nothing about the agent is trusted yet.", point: "Who is on the left of the diagram: the person's browser, not the agent." },
+  website: { agenda: "start", say: "The person is in the " + AIRLINE.shortName + " application, signed in as themselves. Nothing about the agent is trusted yet.", point: "Who is on the left of the diagram: the person's browser, not the agent." },
   "sign-in": { agenda: "start", say: "The person proves who they are to the identity provider. Everything the agent does later traces back to this sign-in.", point: "The token the person gets: the sub claim is the person." },
   prompt: { agenda: "start", say: "They ask for something in plain words. This is only a request; it carries no permission.", point: "The message in the request body. Note there is no agent credential on it." },
   "agent-receive": { agenda: "start", say: "The application hands the request to the AI agent. From here the agent works on the person's behalf, but it is not the person.", point: "The agent is a separate actor in the diagram, with its own lane." },

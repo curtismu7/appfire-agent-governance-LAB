@@ -1,4 +1,4 @@
-// Today's demo: the eight cases of the AeroGuard Air demo (demoCases.js) are the only use cases the page offers until the presenter switches to "All use cases".
+// Today's demo: the eight cases of the airline demo (demoCases.js) are the only use cases the page offers until the presenter switches to "All use cases".
 // Nothing is removed: the whole catalog, every prompt and every pair stay in the lab and come back with one click. This file only decides what is hidden while
 // the set is "demo". Chat matching and the fill-in words keep the full lists, so a typed prompt outside the eight still runs.
 import { DEMO_CASES, casesFor } from "./demoCases";

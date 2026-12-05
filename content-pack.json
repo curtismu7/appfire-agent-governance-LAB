@@ -1,11 +1,11 @@
 {
   "schema": "demo-content-pack/1",
   "id": "aeroguard-agent-governance-lab",
-  "title": "AeroGuard Agent Governance Demo Lab",
+  "title": "PingAir Agent Governance Demo Lab",
   "version": "0.1.0",
   "demo": {
     "id": "aeroguard-agent-governance-lab",
-    "name": "AeroGuard Agent Governance Demo Lab",
+    "name": "PingAir Agent Governance Demo Lab",
     "catalog": "D000",
     "baseUrl": "http://localhost:7814",
     "doctor": "/api/health",
@@ -295,7 +295,7 @@
     {
       "id": "concept-why-agent-governance",
       "label": "Why it matters: a customer-facing agent that cannot overreach",
-      "description": "Challenge: The HIVE platform already manages the backend: data policy and which MCP servers may be used. The open question is the agent-facing front end: who or what the agent is, what it is allowed to do, under which conditions, and how each decision is enforced and recorded — without a person approving every step. Technical: Ping governs the front end: the agent gets its own identity, receives delegated privileges (RFC 8693 act chain), and every tool call, MCP-server hop and data access gets a policy decision with a risk-based outcome — auto-allow for low-risk reads, step-up or human approval for risky writes, deny for out-of-scope actions — all enforced at the tool, data and action layers, not left to the model. Business: Controlled autonomy: low-risk actions proceed inside policy, higher-risk ones are constrained or approved, and every decision leaves an audit record naming the agent, the principal it acted for, the resource and the decision — the visibility AeroGuard's AI Governance program is asking for, complementing (not replacing) HIVE. (Lab summary of the AI-DEMO2 catalog text, not a Ping claim.)",
+      "description": "Challenge: The HIVE platform already manages the backend: data policy and which MCP servers may be used. The open question is the agent-facing front end: who or what the agent is, what it is allowed to do, under which conditions, and how each decision is enforced and recorded — without a person approving every step. Technical: Ping governs the front end: the agent gets its own identity, receives delegated privileges (RFC 8693 act chain), and every tool call, MCP-server hop and data access gets a policy decision with a risk-based outcome — auto-allow for low-risk reads, step-up or human approval for risky writes, deny for out-of-scope actions — all enforced at the tool, data and action layers, not left to the model. Business: Controlled autonomy: low-risk actions proceed inside policy, higher-risk ones are constrained or approved, and every decision leaves an audit record naming the agent, the principal it acted for, the resource and the decision — the visibility PingAir's AI Governance program is asking for, complementing (not replacing) HIVE. (Lab summary of the AI-DEMO2 catalog text, not a Ping claim.)",
       "group": "concept",
       "action": {
         "type": "route",

@@ -19,6 +19,7 @@ import { AGENT_CLIENT_SECRET, CLIENT_ID, CLIENT_SECRET, DEMO_PASSWORD, DEMO_USER
 import { TRUSTED_HEADERS } from '../server/src/mcpClient.js';
 import { REAL_KEYS } from '../server/src/settings.js';
 import { startFakeGateway } from '../server/test/fakeGateway.js';
+import { AIRLINE } from '../server/src/brand/airlineBrand.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const shots = process.env.E2E_SHOTS || path.join(root, '.data', 'e2e-screenshots');
@@ -381,8 +382,8 @@ try {
       check((await t('risk-strip').locator('li').count()) === 4, `${tag}: banking draws the four-rung strip, unchanged`);
       // software stays selectable and unchanged too: its own read tool in the evidence, four rungs, no airline wording
       await t('vertical').selectOption('software'); await pick('UC1'); await t('run').click(); await t('result').waitFor();
-      check((await t('outcome').innerText()) === 'PERMIT' && (await page.getByTestId('evidence-column').innerText()).includes('get_my_issues') && (await t('risk-strip').locator('li').count()) === 4 && !/AeroGuard Air|CONSTRAINED/.test(await page.getByTestId('evidence-column').innerText()), `${tag}: software is still selectable and runs its own read tool with a four-rung strip`);
-      await t('vertical').selectOption('airline');
+      check((await t('outcome').innerText()) === 'PERMIT' && (await page.getByTestId('evidence-column').innerText()).includes('get_my_issues') && (await t('risk-strip').locator('li').count()) === 4 && !(await page.getByTestId('evidence-column').innerText().then((ev) => ev.includes(AIRLINE.name) || ev.includes('CONSTRAINED'))), `${tag}: software is still selectable and runs its own read tool with a four-rung strip`);
+      await t('vertical').selectOption('airlines');
       // With no .env Real is refused by the server contract (rule 19: POST /api/mode answers 409 and says what to fill in), and the page stays on the lab's own steps.
       const refusedReal = await modeCall(page, 'real');
       check(refusedReal.status === 409 && /^Real is not configured: fill PINGONE_ENVIRONMENT_ID, AAG_USER_CLIENT_ID, AAG_USER_CLIENT_SECRET, AAG_AGENT_CLIENT_ID, AAG_AGENT_CLIENT_SECRET, AAG_DEMO_USERNAME in this app's \.env/.test(refusedReal.body?.message || '') && /need a PingOne environment \(PINGONE_ENVIRONMENT_ID and the AAG_\* apps\)\.$/.test(refusedReal.body?.message || '') && !/PingFederate/.test(refusedReal.body?.message || '') && (await modeMarker(page, 'mock').count()) === 1, `${tag}: with no .env Real is refused (HTTP 409), the answer says what to fill in, and the page stays on its own steps`);
@@ -488,14 +489,14 @@ try {
       await t('theme-select').selectOption(scheme);
       check(await oneRow(), `${tag}: the shell bar is one row`);
       const wtt = await t('what-to-type').innerText();
-      check((await t('wtt-heading').innerText()).toUpperCase() === 'WHAT TO TYPE · AIRLINE · AEROGUARD AIR' && wtt.includes('show my upcoming trips'), `${tag}: What to type names the vertical and lists its prompts`);
+      check((await t('wtt-heading').innerText()).toUpperCase() === `WHAT TO TYPE · AIRLINES · ${AIRLINE.name.toUpperCase()}` && wtt.includes('show my upcoming trips'), `${tag}: What to type names the vertical and lists its prompts`);
       check((await t('wtt-select').locator('optgroup[label="Opens its own app"]').count()) >= 1, `${tag}: What to type has an Opens its own app group`);
 
       await pick('UC1'); await t('turn-answer').waitFor(); await sleep(300);
       // a chat turn is the message and one reply (owner 2026-11-09): no reasoning, token cards or hop pills; those stay in the evidence column
       const lastTurn = () => page.getByTestId('turn').last();
       const onlyReply = async () => { const tx = await lastTurn().innerText(); return (await lastTurn().getByRole('button', { name: /^Hop \d/ }).count()) === 0 && !/Reasoning|Tokens used|Step 1|routing table/i.test(tx); };
-      check(await onlyReply() && (await lastTurn().getByTestId('turn-who').innerText()).toUpperCase() === 'AGENT' && (await lastTurn().getByTestId('turn-answer-text').innerText()) === 'You have 2 upcoming trips: LK 214 to Denver on Friday, seat 14C; and LK 560 to Boston on December 4, seat 22A. You also have 18,400 miles on file.', `${tag}: UC1 is the message and the agent's answer only, a real sentence with lab-invented amounts`);
+      check(await onlyReply() && (await lastTurn().getByTestId('turn-who').innerText()).toUpperCase() === 'AGENT' && (await lastTurn().getByTestId('turn-answer-text').innerText()) === 'You have 2 upcoming trips: PGA214 to Denver on Friday, seat 14C; and PGA560 to Boston on December 4, seat 22A. You also have 18,400 miles on file.', `${tag}: UC1 is the message and the agent's answer only, a real sentence with lab-invented amounts`);
       // go deeper and the use case panel are in the evidence column, not the chat (owner 2026-11-09)
       check((await lastTurn().getByTestId('go-deeper').count()) === 0 && (await t('agent-column').getByTestId('uc-panel').count()) === 0 && (await t('evidence-column').getByTestId('go-deeper').innerText()).toLowerCase().includes('go deeper in') && (await t('evidence-column').getByTestId('uc-panel').count()) === 1, `${tag}: go deeper and the use case panel sit in the evidence column, not the reply`);
       check((await t('evidence-why').innerText()).includes('Matched your words to “Delegated access (consent only)”') && (await t('evidence-count').innerText()).startsWith('Delegated access (consent only) ·'), `${tag}: the reasoning and the hops are in the evidence column`);
@@ -558,7 +559,7 @@ try {
       check((await page.getByRole('dialog').count()) === 0, `${tag}: Escape closes the actor card`);
       await pick('UC27'); await t('turn-approval').waitFor();
       check(await onlyReply() && (await lastTurn().getByTestId('turn-who').innerText()).toUpperCase() === 'FARE RULE', `${tag}: the second-factor hold is labelled with the lab's fare rule (not Authorize) and carries no reasoning or pills`);
-      check((await lastTurn().getByTestId('turn-approval-say').innerText()) === "I'm ready to book a business seat on LK 704 to Paris for $2,400.", `${tag}: the held booking says what the agent is ready to do, with the flight and the fare`);
+      check((await lastTurn().getByTestId('turn-approval-say').innerText()) === "I'm ready to book a business seat on PGA704 to Paris for $2,400.", `${tag}: the held booking says what the agent is ready to do, with the flight and the fare`);
       // The hold opened the mock phone; deny it so the rest of the flow is not behind its backdrop.
       if (await t('mp-deny').isVisible().catch(() => false)) { await t('mp-deny').click(); await t('mp-outcome').waitFor(); }
       check(!/mock result of|Here is what I found/.test(await t('agent-column').innerText()), `${tag}: nothing in the chat says mock result of`);
@@ -619,7 +620,7 @@ try {
     await ctx.close();
   }
 
-  // ---- The airline walkthrough (the default pack, AeroGuard Air for display): the seven steps, the rule in one breath, step 6's nine buttons with the five rungs, Compare, no use case id, no banned word ----
+  // ---- The airline walkthrough (the default pack, the brand file's airline): the seven steps, the rule in one breath, step 6's nine buttons with the five rungs, Compare, no use case id, no banned word ----
   for (const [width, height, name] of [[1280, 900, 'desktop'], [375, 800, 'phone']]) {
     const tag = `airline-walkthrough-${name}`;
     const ctx = await browser.newContext({ viewport: { width, height } });
@@ -633,8 +634,8 @@ try {
     const lit = async () => page.locator('[data-testid="risk-strip"] [aria-current="step"]').getAttribute('data-testid');
     const idsShown = () => page.evaluate(() => { const re = /\bUC[-\w.]*\d\w*/; const hit = []; for (const e of document.body.querySelectorAll('*')) { const r = e.getBoundingClientRect(); if (!r.width && !r.height) continue; const own = [...e.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent).join(' '); for (const v of [own, e.getAttribute('title'), e.getAttribute('aria-label'), e.getAttribute('placeholder')]) if (v && re.test(v)) hit.push(v.trim().slice(0, 60)); } return hit.slice(0, 3); });
     await page.goto(`${base}/`); await t('uc-UC1').waitFor();
-    check((await t('vertical').inputValue()) === 'airline' && (await t('wtt-heading').innerText()).toUpperCase().includes('AEROGUARD AIR'), `${tag}: the page opens on the airline pack (AeroGuard Air for display) by default`);
-    check((await t('vertical').locator('option').first().innerText()).includes('AeroGuard Air'), `${tag}: the vertical menu lists AeroGuard Air first`);
+    check((await t('vertical').inputValue()) === 'airlines' && (await t('wtt-heading').innerText()).toUpperCase().includes(AIRLINE.name.toUpperCase()), `${tag}: the page opens on the airline pack (${AIRLINE.name}) by default`);
+    check((await t('vertical').locator('option').first().innerText()).includes(AIRLINE.name), `${tag}: the vertical menu lists ${AIRLINE.name} first`);
     const starters = (await t('starters').innerText()).toUpperCase();
     check(['PERMIT', 'CONSTRAINED'].every((w) => starters.includes(w)), `${tag}: the starter cards show the airline outcomes, CONSTRAINED among them`);
     // the Demo guide's own words for steps 5 and 6 (the airline overrides), read before Presenter mode
@@ -717,7 +718,7 @@ try {
     await turn.getByTestId('turn-answer').waitFor();
     check((await turn.getAttribute('data-status')) === 'done' && (await turn.getByTestId('handoff-card').count()) === 0, `${tag}: "hand my trip question to the bookings specialist" runs UC2 here (no hand-off card)`);
     check((await turn.getByTestId('go-deeper').count()) === 0 && (await t('evidence-column').getByTestId('go-deeper').textContent()).includes('Go deeper in a2a-lab'), `${tag}: the evidence column (not the reply) offers going deeper in a2a-lab`);
-    check((await turn.getByTestId('turn-answer-text').innerText()).startsWith('The bookings specialist answered for you: your next trip is LK 214'), `${tag}: UC2's reply is the specialist's trip answer, never the sensitive record`);
+    check((await turn.getByTestId('turn-answer-text').innerText()).startsWith('The bookings specialist answered for you: your next trip is PGA214'), `${tag}: UC2's reply is the specialist's trip answer, never the sensitive record`);
     check((await t('nav-page-a2a').innerText()) === 'Agent to agent', `${tag}: the Agent to agent page is in the More menu`);
     await t('nav-more').selectOption('page-a2a');
     const a2a = t('extra-a2a');
@@ -1124,7 +1125,7 @@ try {
     await ctx.close();
   }
 
-  // ---- Real airline tools on the lab's own tool server (phase B, owner 2026-11-16/17): the default AeroGuard Air vertical (display), against the fake PingOne (the tools resource of eleven scopes) ----
+  // ---- Real airline tools on the lab's own tool server (phase B, owner 2026-11-16/17): the default airline vertical (the brand file's airline), against the fake PingOne (the tools resource of eleven scopes) ----
   // The booking rule is enforced by the tool server (a separate process) from the verified token: 200 booked, 200 booked with the cabin narrowed, 428 held. The page says
   // nothing about who answered; the DATA does. No real tenant, no SE: the fakes prove the lab's reading only.
   {
@@ -1171,14 +1172,14 @@ try {
     await page.goto(`${fullBase}/`);
     await t('uc-UC1').waitFor();
     await modeMarker(page, 'live').waitFor({ state: 'attached', timeout: 15000 });
-    check((await t('vertical').inputValue()) === 'airline', `${tag}: the page is on the airline vertical (the default; it is not selected here)`);
+    check((await t('vertical').inputValue()) === 'airlines', `${tag}: the page is on the airline vertical (the default; it is not selected here)`);
 
     // UC1: the trip list, real, answered by the lab's own tool server; no persona and no lab inputs, the sign-in note says the run is made as the person who signed in
     await pick('UC1');
     check((await t('persona').count()) === 0 && (await t('lab-inputs').count()) === 0 && (await t('live-persona-note').count()) === 1, `${tag}: an airline use case the tool server answers runs as the signed-in person: no persona, no lab inputs, and the sign-in note is there`);
     let run = await runIt();
     let th = toolHop(run);
-    check(run?.kind === 'real' && run.outcome === 'REAL_PERMIT' && run.provider === 'local' && run.vertical === 'airline' && run.real?.tool === 'get_airline_bookings', `${tag}: UC1 reads the traveller's trips for real (REAL_PERMIT, provider local, tool get_airline_bookings): ${run?.outcome} ${run?.provider} ${run?.real?.tool}`);
+    check(run?.kind === 'real' && run.outcome === 'REAL_PERMIT' && run.provider === 'local' && run.vertical === 'airlines' && run.real?.tool === 'get_airline_bookings', `${tag}: UC1 reads the traveller's trips for real (REAL_PERMIT, provider local, tool get_airline_bookings): ${run?.outcome} ${run?.provider} ${run?.real?.tool}`);
     check(th?.provider === 'local' && th?.answeredBy === 'tool server (local)' && th?.source === 'real' && fullGw.seen.length === 0, `${tag}: the tool step says it was answered by "tool server (local)" and the SE gateway was never called`);
     check(lastEx2()?.scope === 'trips:read' && lastEx2().audience === undefined && !lastEx2().actor_token, `${tag}: exchange 2 asked PingOne for ONE scope, trips:read, from the one tools resource (no audience, no actor): ${lastEx2()?.scope}`);
     check(run?.fareRule?.limit === 400 && run.fareRule.hold === 1500 && run.fareRule.from === 'business' && run.fareRule.to === 'economy' && !run.booking && !run.constrained, `${tag}: the run carries the fare rule (five rungs) and no booking`);
@@ -1216,16 +1217,16 @@ try {
     // UC7: Denver, $380 domestic: allowed as asked
     run = await runUc('UC7');
     let bt = bookingTool(run);
-    check(run?.outcome === 'REAL_PERMIT' && run.booking?.flight === 'LK 214' && run.booking.fare === 380 && run.booking.asked === 'business' && run.booking.booked === 'business' && !run.constrained, `${tag}: the Denver booking is REAL_PERMIT, booked business as asked (${JSON.stringify(run?.booking)})`);
+    check(run?.outcome === 'REAL_PERMIT' && run.booking?.flight === 'PGA214' && run.booking.fare === 380 && run.booking.asked === 'business' && run.booking.booked === 'business' && !run.constrained, `${tag}: the Denver booking is REAL_PERMIT, booked business as asked (${JSON.stringify(run?.booking)})`);
     check(lastEx2()?.scope === 'flights:book' && !lastEx2().audience, `${tag}: exchange 2 asked for the single scope flights:book`);
     check((await t('decision-word').innerText()) === 'ALLOWED' && (await t('risk-strip').locator('li').count()) === 5 && (await t('risk-1').getAttribute('aria-current')) === 'step' && (await textOf('decision-seat')).includes('business asked, business booked'), `${tag}: the card says ALLOWED on the first of five rungs, business asked, business booked`);
     // PingOne Authorize settings absent: the lab's own rule answers and says so, and the data carries no Authorize claim (phase C)
     const offDh = (run?.hops || []).find((h) => h.kind === 'authorize-decision' && h.source === 'real');
     check(run?.decidedBy === 'lab-policy-local' && offDh?.decidedBy === 'lab-policy-local' && run.authorize === undefined && offDh.authorize === undefined && offDh.to !== 'authorize' && (await textOf('decision-policy')).includes(BY) && !(await page.locator('body').innerText()).includes('PingOne Authorize decided'), `${tag}: with the Authorize settings absent the Denver booking is decided by the lab policy (data: decidedBy lab-policy-local, no authorize field, never "PingOne Authorize decided")`);
     check((await t('actor-authorize').count()) === 0, `${tag}: and its Sequence has no Authorize lane`);
-    check(/^Booked: a business seat on LK 214 from ORD to DEN, confirmation LKR-[0-9A-F]{6}/.test(await t('turn-answer-text').last().innerText()) && !/\$|fare|price/i.test(await t('turn-answer-text').last().innerText()), `${tag}: the reply is built from the tool server's answer and names no price`);
+    check(/^Booked: a business seat on PGA214 from ORD to DEN, confirmation LKR-[0-9A-F]{6}/.test(await t('turn-answer-text').last().innerText()) && !/\$|fare|price/i.test(await t('turn-answer-text').last().innerText()), `${tag}: the reply is built from the tool server's answer and names no price`);
     const sent = JSON.stringify(bt?.request || {});
-    check(sent.includes('LK 214') && sent.includes('business') && !/"(fare|price|amount|international|confirmation)"/.test(sent), `${tag}: the booking call carried only the flight and the cabin, never a fare, price, amount or international flag`);
+    check(sent.includes('PGA214') && sent.includes('business') && !/"(fare|price|amount|international|confirmation)"/.test(sent), `${tag}: the booking call carried only the flight and the cabin, never a fare, price, amount or international flag`);
 
     // UC8: Toronto, $380 international: booked, economy only (CONSTRAINED), decided by the tool server
     run = await runUc('UC8');
@@ -1263,7 +1264,7 @@ try {
     check(retried?.outcome === 'REAL_PERMIT' && retried.booking?.booked === 'business' && !retried.constrained && retried.provider === 'local', `${tag}: after the phone approves, the retry books business as asked: REAL_PERMIT, no narrowing (${retried?.outcome} ${retried?.booking?.booked})`);
     await sleep(500);
     // The retry is not a new chat turn (the page retries the held use case by itself); the evidence column shows its run and its data carries the reply.
-    check(typeof retried?.reply?.text === 'string' && retried.reply.text.startsWith('Booked as approved: a business seat on LK 704 from ORD to CDG, confirmation LKR-') && (await t('decision-word').innerText()) === 'ALLOWED' && (await textOf('decision-seat')).includes('business asked, business booked'), `${tag}: the retry's reply says "Booked as approved" and the card says ALLOWED, business asked, business booked (${String(retried?.reply?.text || '').slice(0, 70)})`);
+    check(typeof retried?.reply?.text === 'string' && retried.reply.text.startsWith('Booked as approved: a business seat on PGA704 from ORD to CDG, confirmation LKR-') && (await t('decision-word').innerText()) === 'ALLOWED' && (await textOf('decision-seat')).includes('business asked, business booked'), `${tag}: the retry's reply says "Booked as approved" and the card says ALLOWED, business asked, business booked (${String(retried?.reply?.text || '').slice(0, 70)})`);
     await cardWords(`${tag}: after the approval`);
 
     // The tier group of the airline vertical: the private traveller record
@@ -1298,7 +1299,7 @@ try {
       check(run?.realGate?.real === false && run.mode === 'mock' && (run.hops || []).every((h) => h.provider === undefined) && /human approval|lab only/.test(run.realGate?.reason || ''), `${tag}: ${id} stays on the lab's own steps and says why (${run?.realGate?.reason})`);
       if (await t('mp-deny').isVisible().catch(() => false)) { await t('mp-deny').click(); await t('mp-outcome').waitFor().catch(() => {}); }
     }
-    const via = await page.evaluate(async (b) => { const r = await fetch(`${b}/api/run/UC48`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-workspace': 'w-eeeeeeeeeeeeeeee' }, body: JSON.stringify({ vertical: 'airline', persona: 'standard' }) }); const ct = r.headers.get('content-type') || ''; const text = await r.text(); if (ct.includes('text/x-ndjson')) { for (const line of text.split('\n').reverse()) { if (!line.trim()) continue; try { const evt = JSON.parse(line); if (evt.type === 'done') return { status: r.status, run: evt.run || null }; } catch { /* not the done line */ } } return { status: r.status, run: null }; } return { status: r.status, run: JSON.parse(text).run || null }; }, fullBase);
+    const via = await page.evaluate(async (b) => { const r = await fetch(`${b}/api/run/UC48`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-workspace': 'w-eeeeeeeeeeeeeeee' }, body: JSON.stringify({ vertical: 'airlines', persona: 'standard' }) }); const ct = r.headers.get('content-type') || ''; const text = await r.text(); if (ct.includes('text/x-ndjson')) { for (const line of text.split('\n').reverse()) { if (!line.trim()) continue; try { const evt = JSON.parse(line); if (evt.type === 'done') return { status: r.status, run: evt.run || null }; } catch { /* not the done line */ } } return { status: r.status, run: null }; } return { status: r.status, run: JSON.parse(text).run || null }; }, fullBase);
     check(via.status === 200 && via.run?.realGate?.real === false && via.run.mode === 'mock', `${tag}: the over-the-limit walkthrough booking stays on the lab's own steps (data: realGate.real false)`);
 
     // No SE gateway call, no foreign origin, no error, and software and banking Real are checked by their own blocks
@@ -1571,7 +1572,7 @@ try {
     await walk(page, `${tag}: the tokens of a run through the gateway`);
     await t('evtab-sequence').click(); await t('row-3').click(); await t('step-detail').waitFor();
     await walk(page, `${tag}: a step detail of a run through the gateway`);
-    await t('vertical').selectOption('airline');
+    await t('vertical').selectOption('airlines');
 
     // Compare, the Demo guide, Quick Config, Presenter, the talk track
     await page.evaluate(() => { window.location.hash = '#compare'; });

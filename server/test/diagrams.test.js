@@ -6,6 +6,7 @@ import { validateDiagram } from '../src/diagramStudioValidate.js';
 import { VERTICALS, unfilled } from '../src/cast.js';
 import { LABELS, EXTRA_TOKENS } from '../src/data.js';
 import { get, withServer } from './helpers.js';
+import { AIRLINE } from '../src/brand/airlineBrand.js';
 
 test('the diagrams are diagram-studio/1 data that passes the studio validator, and every {{token}} is defined by every full vertical pack', () => {
   assert.deepEqual(DIAGRAM_NAMES, ['delegation-chain', 'gateway-refusals']);
@@ -42,7 +43,7 @@ test('every step names a hop kind the engine really emits, and each step walks o
 test('GET /api/diagram loads a diagram by name; an unknown name falls back to the first and is never echoed', async () => {
   await withServer(async (url) => {
     const j = await (await get(url, '/api/diagram?name=gateway-refusals&vertical=retail')).json();
-    assert.equal(j.diagram.name, 'gateway-refusals'); assert.deepEqual(j.names, DIAGRAM_NAMES); assert.ok(j.diagram.nodes.some((n) => n.label.includes('AeroGuard Retail Suite')));
+    assert.equal(j.diagram.name, 'gateway-refusals'); assert.deepEqual(j.names, DIAGRAM_NAMES); assert.ok(j.diagram.nodes.some((n) => n.label.includes(`${AIRLINE.shortName} Retail Suite`)));
     const r = await get(url, '/api/diagram?name=__proto__%20zzz'); const t = await r.text();
     assert.equal(r.status, 200); assert.equal(JSON.parse(t).diagram.name, 'delegation-chain'); assert.ok(!t.includes('zzz'));
     assert.equal((await get(url, '/api/diagram?vertical=nope')).status, 400);
@@ -93,7 +94,7 @@ test('P1AZ is drawn: the Authorize node is named PingOne Authorize (P1AZ) in bot
   assert.equal(g.nodes.find((n) => n.id === 'az').label, 'PingOne Authorize (P1AZ)'); assert.equal(g.nodes.filter((n) => /Authorize/.test(n.label)).length, 1);
   for (const v of Object.keys(VERTICALS)) for (const n of ['delegation-chain', 'gateway-refusals']) assert.ok(!JSON.stringify(buildDiagram(VERTICALS[v], n)).includes('{{'), `${v} ${n}`);
   // the built diagram: the new step walks edge 8 from the tool server to the Authorize node
-  const built = buildDiagram(VERTICALS.airline, 'delegation-chain');
+  const built = buildDiagram(VERTICALS.airlines, 'delegation-chain');
   const step = built.steps.find((s) => s.edge === 8); assert.deepEqual([step.from, step.to, step.dashed, step.hop], ['ts', 'az', false, 'authorize-decision']);
   assert.ok(new Set(built.nodes.map((n) => `${n.x},${n.y}`)).size === built.nodes.length, 'no two nodes share a position');
 });

@@ -71,7 +71,7 @@ describe("today's demo set", () => {
 
   test("the toggle reads Today's demo (8) and All use cases (N), is absent without a set, and presses the one chosen", () => {
     const onChoice = vi.fn();
-    const base = { onNewChat() {}, several: false, setSeveral() {}, vertical: "airline", verticals: [{ id: "airline", label: "Airline", pack: "full" }], onVertical() {}, sessions: [], onSession() {} };
+    const base = { onNewChat() {}, several: false, setSeveral() {}, vertical: "airlines", verticals: [{ id: "airlines", label: "Airline", pack: "full" }], onVertical() {}, sessions: [], onSession() {} };
     const { rerender } = render(<SetupSidebar {...base} demoSet={{ choice: "demo", onChoice, total: 87 }} />);
     expect(screen.getByTestId("set-demo").textContent).toBe("Today's demo (8)");
     expect(screen.getByTestId("set-all").textContent).toBe("All use cases (87)");

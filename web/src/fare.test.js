@@ -6,6 +6,7 @@ import { matchPrompt, replyOf } from "./chat";
 import { outcomeState, DEFAULT_VERTICAL, OWN_TOOL_VERTICALS } from "./lib";
 import { DEMO_GUIDE, guideStep, promptsOfStep } from "./demoGuide";
 import { PRESETS, presetFor, presetsFor } from "./compare";
+import { AIRLINE as BRAND } from "./brand/airlineBrand.js";
 
 // Hop and token shapes follow a real airline run of the engine (UC7, UC8, UC6, UC27); only what the card reads is kept. Every number is LAB-INVENTED.
 const DISCLAIMER = "the lab's fare rule, not a PingOne Authorize outcome";
@@ -14,25 +15,25 @@ const tokens = [
   { label: "user token", claims: { sub: "elena.novak", scope: "openid trips:read flights:book" } },
   { label: "exchanged token", claims: { sub: "elena.novak", aud: "https://mcp.example", scope: "flights:book", client_id: "travel-assistant", act: { sub: "travel-assistant" } } },
 ];
-const plan = hop("llm-plan", { tool_calls: [{ name: "book_airline_flight", arguments: { flight: "LK 322", cabin: "business" } }] });
+const plan = hop("llm-plan", { tool_calls: [{ name: "book_airline_flight", arguments: { flight: "PGA322", cabin: "business" } }] });
 const authz = (decision, reason, extra = {}) => hop("authorize-decision", { decision, reason, ...extra }, { request: { body: { subject: "elena.novak", action: "book_airline_flight", context: { act: { sub: "travel-assistant" } } } } });
 const FARE = { limit: 400, hold: 1500, from: "business", to: "economy" };
 const REASON_INTL = "the trip is international (the flag alone narrows it; $380 is not over the $400 limit), so business is narrowed to economy (lab-invented limits)";
 const constrainedRun = {
   kind: "flow", computed: true, outcome: "CONSTRAINED", fareRule: FARE, tokens,
   constrained: { field: "cabin", asked: "business", granted: "economy", because: ["international"], limit: 400, by: DISCLAIMER },
-  booking: { flight: "LK 322", from: "ORD", to: "YYZ", fare: 380, international: true, asked: "business", booked: "economy" },
+  booking: { flight: "PGA322", from: "ORD", to: "YYZ", fare: 380, international: true, asked: "business", booked: "economy" },
   hops: [plan, authz("CONSTRAINED", REASON_INTL, { constraint: { field: "cabin", asked: "business", granted: "economy", because: ["international"], limit: 400 } }),
-    hop("tool-dispatched", { result: { tool: "book_airline_flight", isError: false } }), hop("agent-reply", { reply: "Booked, but in economy instead of business: this trip is international, so the booking rule allows economy only. LK 322 from ORD to Toronto on Friday, confirmation LKR7Q2." })],
+    hop("tool-dispatched", { result: { tool: "book_airline_flight", isError: false } }), hop("agent-reply", { reply: "Booked, but in economy instead of business: this trip is international, so the booking rule allows economy only. PGA322 from ORD to Toronto on Friday, confirmation LKR7Q2." })],
 };
 const allowedRun = {
   kind: "flow", computed: true, outcome: "PERMIT", fareRule: FARE, tokens,
-  booking: { flight: "LK 214", from: "ORD", to: "DEN", fare: 380, international: false, asked: "business", booked: "business" },
+  booking: { flight: "PGA214", from: "ORD", to: "DEN", fare: 380, international: false, asked: "business", booked: "business" },
   hops: [plan, authz("PERMIT", "a domestic booking of $380 is at or under the $400 limit, so it is allowed as asked (lab-invented limit)"), hop("tool-dispatched", { result: { tool: "book_airline_flight", isError: false } })],
 };
 const heldRun = (outcome) => ({
   kind: "flow", computed: true, outcome, fareRule: FARE, tokens,
-  booking: { flight: "LK 704", from: "ORD", to: "CDG", fare: 2400, international: true, asked: "business", booked: null },
+  booking: { flight: "PGA704", from: "ORD", to: "CDG", fare: 2400, international: true, asked: "business", booked: null },
   hops: [plan, authz(outcome, "$2,400 is over the $1,500 limit, so a person must approve it (lab-invented limit)"), hop("tool-held", { dispatched: false, waiting_for: outcome }, { verdict: "held" })],
 });
 const refusedRun = { kind: "flow", computed: true, outcome: "DENY", fareRule: FARE, tokens, hops: [authz("DENY", "the acting agent in the act chain is not a registered agent"), hop("tool-refused", { dispatched: false, refused_by: "authorize", outcome: "DENY", reason: "x" }, { verdict: "deny" })] };
@@ -140,8 +141,8 @@ describe("five controls on the airline strip", () => {
 
 describe("CONSTRAINED in lib, chat and captions", () => {
   test("the page opens on airline; airline names its own booking tool; CONSTRAINED is info, never bad", () => {
-    expect(DEFAULT_VERTICAL).toBe("airline");
-    expect(OWN_TOOL_VERTICALS).toContain("airline");
+    expect(DEFAULT_VERTICAL).toBe("airlines");
+    expect(OWN_TOOL_VERTICALS).toContain("airlines");
     expect(outcomeState("CONSTRAINED")).toBe("info");
     expect(outcomeState("REAL_CONSTRAINED")).toBe("info");
     expect(outcomeState("REAL_PERMIT")).toBe("ok");
@@ -194,7 +195,7 @@ describe("typed numbers: the staged fare, never the typed one, decides", () => {
 });
 
 describe("airline walkthrough and Compare", () => {
-  const AIRLINE = { castBrand: "AeroGuard Air", castUser: "elena.novak", castAgent: "travel-assistant", castAsset: "trip", castAction: "booking", castGroup: "orbit-tier", castFareRule: "fare", castFareLimit: "$400", castFareHold: "$1,500" };
+  const AIRLINE = { castBrand: BRAND.name, castUser: "elena.novak", castAgent: "travel-assistant", castAsset: "trip", castAction: "booking", castGroup: "orbit-tier", castFareRule: "fare", castFareLimit: "$400", castFareHold: "$1,500" };
   const BANKING = { castBrand: "Appfire Platform", castUser: "alex.morgan", castAgent: "triage-agent", castAsset: "account", castAction: "transfer", castGroup: "premium-tier" };
   const PROMPTS = [{ uc: "UC7", text: "book a business seat to Denver for $380" }, { uc: "UC8", text: "book a business seat to Toronto for $380" }, { uc: "UC6", text: "book a business seat to Paris for $2400" }];
   const step = (id, cast) => guideStep(DEMO_GUIDE.find((g) => g.id === id), { cast, prompts: PROMPTS });

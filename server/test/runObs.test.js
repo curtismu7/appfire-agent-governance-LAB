@@ -28,7 +28,7 @@ const HOP = (kind, from, to, verdict = 'ok', label = kind, extra = {}) => ({ n: 
 const RUN = {
   schema: 'aeroguard-agent-governance-run/1', mode: 'mock', kind: 'flow', computed: true,
   useCase: { id: 'UC22', track: 'govern', title: 'a held write', maturity: 'shipped' },
-  vertical: 'airline', persona: 'standard', outcome: 'HITL_REQUIRED', matchesExpected: true,
+  vertical: 'airlines', persona: 'standard', outcome: 'HITL_REQUIRED', matchesExpected: true,
   hops: [
     HOP('sign-in', 'browser', 'idp', 'ok', 'Sign in'),
     HOP('llm-plan', 'agent', 'llm', 'ok', 'The agent plans'),
@@ -120,7 +120,7 @@ test('over the API: a run answers its run id, /run-record answers that record, R
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
     const post = async (p, body) => fetch(`${base}${p}`, { method: 'POST', headers: { 'content-type': 'application/json', origin: base }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json() }));
-    const run = await post('/api/run/UC1', { vertical: 'airline' });
+    const run = await post('/api/run/UC1', { vertical: 'airlines' });
     assert.equal(run.status, 200, JSON.stringify(run.body).slice(0, 200));
     assert.ok(run.body.obs?.id, 'a run id answers a run');
     const rec = await fetch(`${base}/api/run-record?runId=${encodeURIComponent(run.body.obs.id)}`).then(async (r) => ({ status: r.status, body: await r.json() }));

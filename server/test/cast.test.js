@@ -6,10 +6,11 @@ import path from 'node:path';
 import { VERTICALS, STUB_VERTICALS, DEFAULT_CAST, DEFAULT_VERTICAL, OPTIONAL_CAST_KEYS, OPTIONAL_TOOL_ROLES, extrasOf, DEFAULT_EXTRAS, unfilled, fill, fillDeep, loadCast, verticalList, isFullVertical, isKnownVertical, personaOf, toolFor, roleOf, TOOL_ROLES } from '../src/cast.js';
 import { LABELS, EXTRA_TOKENS, NOT_DEMONSTRATED, rawStory } from '../src/data.js';
 import { buildStory, renderTalkTrackMarkdown } from '../src/story.js';
+import { AIRLINE } from '../src/brand/airlineBrand.js';
 
 test('five full vertical packs define every {{token}} the labels and the story use; a test fails on any undefined token', () => {
-  assert.deepEqual(Object.keys(VERTICALS), ['airline', 'banking', 'healthcare', 'retail', 'software']);
-  assert.equal(DEFAULT_VERTICAL, 'airline'); assert.equal(DEFAULT_CAST, VERTICALS.airline);
+  assert.deepEqual(Object.keys(VERTICALS), ['airlines', 'banking', 'healthcare', 'retail', 'software']);
+  assert.equal(DEFAULT_VERTICAL, 'airlines'); assert.equal(DEFAULT_CAST, VERTICALS.airlines);
   const text = JSON.stringify(rawStory());
   for (const [v, pack] of Object.entries(VERTICALS)) {
     const known = { ...pack, ...Object.fromEntries(EXTRA_TOKENS.map((t) => [t, 'x'])) };
@@ -29,26 +30,26 @@ test('all packs share one set of required keys (optional keys only where named),
   for (const v of ['banking', 'healthcare', 'retail']) assert.deepEqual(Object.keys(VERTICALS[v]).filter((k) => OPTIONAL_CAST_KEYS.includes(k)), [], `${v} defines no optional key`);
   // software defines every optional key of its own; airline defines the optional keys it uses (no unit, no scan tool, and the airline-only fare keys instead of software's)
   assert.deepEqual(Object.keys(VERTICALS.software).filter((k) => OPTIONAL_CAST_KEYS.includes(k)).sort(), OPTIONAL_CAST_KEYS.filter((k) => !/^castFare/.test(k)).sort(), 'software defines every optional key except the airline fare keys');
-  const airlineOptional = Object.keys(VERTICALS.airline).filter((k) => OPTIONAL_CAST_KEYS.includes(k)).sort();
+  const airlineOptional = Object.keys(VERTICALS.airlines).filter((k) => OPTIONAL_CAST_KEYS.includes(k)).sort();
   for (const k of ['castPublicTool', 'castStatusTool', 'castRequestTool', 'castPerson', 'castToolServer', 'castFareRule', 'castFareLimit', 'castFareHold']) assert.ok(airlineOptional.includes(k), `airline defines ${k}`);
   for (const k of ['castScanTool', 'castUnit']) assert.ok(!airlineOptional.includes(k), `airline does not define ${k}`);
 });
 
 test('fill never reads inherited properties: {{__proto__}} and {{constructor}} stay as text', () => {
   assert.equal(fill('a {{__proto__}} b {{constructor}} c {{toString}}', DEFAULT_CAST), 'a {{__proto__}} b {{constructor}} c {{toString}}');
-  assert.deepEqual(fillDeep({ a: ['{{castBrand}}', { b: '{{castUser}}' }], n: 1, z: null }, DEFAULT_CAST), { a: ['AeroGuard Air', { b: 'elena.novak' }], n: 1, z: null });
+  assert.deepEqual(fillDeep({ a: ['{{castBrand}}', { b: '{{castUser}}' }], n: 1, z: null }, DEFAULT_CAST), { a: [AIRLINE.name, { b: 'elena.novak' }], n: 1, z: null });
 });
 
 test('fillDeep is iterative: a structure 50,000 levels deep does not overflow the stack', () => {
   let deep = '{{castBrand}}'; for (let i = 0; i < 50000; i++) deep = { x: deep };
   let out = fillDeep(deep, DEFAULT_CAST); let n = 0; while (typeof out === 'object') { out = out.x; n++; }
-  assert.equal(n, 50000); assert.equal(out, 'AeroGuard Air');
+  assert.equal(n, 50000); assert.equal(out, AIRLINE.name);
 });
 
 test('six verticals are data stubs (a name only); one customer-flavoured source name is left out', () => {
   const list = verticalList();
   assert.equal(list.length, 11);
-  assert.deepEqual(list.filter((v) => v.pack === 'full').map((v) => v.id), ['airline', 'banking', 'healthcare', 'retail', 'software']);
+  assert.deepEqual(list.filter((v) => v.pack === 'full').map((v) => v.id), ['airlines', 'banking', 'healthcare', 'retail', 'software']);
   assert.deepEqual(list.filter((v) => v.pack === 'stub').map((v) => v.id), Object.keys(STUB_VERTICALS));
   for (const stub of Object.values(STUB_VERTICALS)) assert.equal(typeof stub, 'string');
   assert.equal(isFullVertical('government'), false); assert.equal(isKnownVertical('government'), true);
@@ -97,10 +98,10 @@ test('customer.config.json can set only the brand and a one-label host; a bad va
       fs.writeFileSync(f, JSON.stringify({ cast: bad }));
       const d = loadCast(f, 'retail'); assert.equal(d.castBrand, VERTICALS.retail.castBrand); assert.equal(d.castHost, VERTICALS.retail.castHost);
     }
-    fs.writeFileSync(f, 'not json'); assert.equal(loadCast(f).castBrand, 'AeroGuard Air');
-    assert.equal(loadCast('/nonexistent/c.json', 'healthcare').castBrand, 'AeroGuard Health Suite');
-    assert.equal(loadCast(f, '__proto__').castBrand, 'AeroGuard Air', 'an unknown vertical falls back to the default');
-    assert.equal(loadCast(f, 'banking').castBrand, 'AeroGuard Platform'); assert.equal(loadCast('/nonexistent/c.json', 'software').castUnit, 'issues');
+    fs.writeFileSync(f, 'not json'); assert.equal(loadCast(f).castBrand, AIRLINE.name);
+    assert.equal(loadCast('/nonexistent/c.json', 'healthcare').castBrand, `${AIRLINE.shortName} Health Suite`);
+    assert.equal(loadCast(f, '__proto__').castBrand, AIRLINE.name, 'an unknown vertical falls back to the default');
+    assert.equal(loadCast(f, 'banking').castBrand, `${AIRLINE.shortName} Platform`); assert.equal(loadCast('/nonexistent/c.json', 'software').castUnit, 'issues');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 

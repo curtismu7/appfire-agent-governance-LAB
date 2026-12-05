@@ -12,7 +12,7 @@ const toolOfDecision = (r) => {
 test('the airline hand-off runs (specialist, delegation, unregistered agent) ask the policy about the booking read tool, never the group-gated record', async () => {
   await withServer(async (url) => {
     for (const id of ['UC2', 'UC2.5', 'UC2.6']) {
-      const r = await run(url, id, { vertical: 'airline', persona: 'standard' }, W('w-aaaaaaaaaaaaaaaa'));
+      const r = await run(url, id, { vertical: 'airlines', persona: 'standard' }, W('w-aaaaaaaaaaaaaaaa'));
       assert.equal(r.status, 200, id);
       const d = toolOfDecision(r.body.run);
       assert.equal(d.tool, 'get_airline_bookings', `${id}: the hand-off reads the traveller's bookings`);
@@ -24,11 +24,11 @@ test('the airline hand-off runs (specialist, delegation, unregistered agent) ask
 
 test('the group check still refuses the passenger record for a user with no group, and permits it for the premium traveller', async () => {
   await withServer(async (url) => {
-    const std = (await run(url, 'UC9', { vertical: 'airline', persona: 'standard' }, W('w-bbbbbbbbbbbbbbbb'))).body.run;
+    const std = (await run(url, 'UC9', { vertical: 'airlines', persona: 'standard' }, W('w-bbbbbbbbbbbbbbbb'))).body.run;
     assert.equal(std.outcome, 'DENY_403');
     assert.equal(toolOfDecision(std).tool, 'sensitive_passenger_record');
     assert.match(toolOfDecision(std).answer?.reason ?? '', /group policy/);
-    const prem = (await run(url, 'UC9', { vertical: 'airline', persona: 'premium' }, W('w-cccccccccccccccc'))).body.run;
+    const prem = (await run(url, 'UC9', { vertical: 'airlines', persona: 'premium' }, W('w-cccccccccccccccc'))).body.run;
     assert.notEqual(prem.outcome, 'DENY_403');
   });
 });

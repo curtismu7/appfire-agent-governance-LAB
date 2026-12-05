@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { hostCheck, sameOriginWrites, liveRefusal, mockSignInRefusal, notConfiguredText, allowedExtraHosts, trustedProxyHeaders, NEEDS_PINGONE_NOTE } from './safety.js';
 import { createHealth } from './health.js';
-import { DEFAULT_VERTICAL, isFullVertical, isKnownVertical, isPersona, loadCast, verticalList, PERSONAS } from './cast.js';
+import { DEFAULT_VERTICAL, canonicalVertical, isFullVertical, isKnownVertical, isPersona, loadCast, verticalList, PERSONAS } from './cast.js';
 import { defaultMode, isHosted, modeOf, MODES } from './config.js';
 import { HOSTED_BANNER } from './data.js';
 import { buildStory } from './story.js';
@@ -127,9 +127,10 @@ export function createApp({
   // lab's own steps for a request the guard refuses, so the page is never left with only refusals and no control to leave them. An explicit body.mode is
   // never changed by this (it keeps its 403).
   const modeFor = (req, m) => (m === 'live' && liveRefusal(realCtx(req)) ? 'mock' : m);
-  // vertical: absent means the default; present must be a known id. Returns the id, or null after answering.
-  const verticalOf = (v, res) => {
-    if (v === undefined) return DEFAULT_VERTICAL;
+  // vertical: absent means the default; present must be a known id (an old airline id is mapped to airlines). Returns the id, or null after answering.
+  const verticalOf = (raw, res) => {
+    if (raw === undefined) return DEFAULT_VERTICAL;
+    const v = canonicalVertical(raw);
     if (!isKnownVertical(v)) { res.status(400).json({ error: 'bad_vertical', detail: 'vertical is not one of the listed ids' }); return null; }
     return v;
   };

@@ -5,6 +5,7 @@
 // each with the raw request and response, a W3C traceparent, and MOCK tokens; the final outcome is COMPUTED from those hops by policy.js and the
 // gateway rules below, never read from the manifest. No clock, no random, no I/O, no network. (The one non-deterministic byte string is the ECDSA
 // signature inside a mock token: Node's ECDSA is randomised. Everything else repeats exactly.)
+import { flightNumber } from './brand/airlineBrand.js';
 import { createHash } from 'node:crypto';
 import { extrasOf, fill, personaOf, roleOf, toolFor } from './cast.js';
 import { LABELS } from './data.js';
@@ -28,7 +29,7 @@ const authDetail = (ctx) => ({ type: ctx.extras.authz.type, [ctx.extras.authz.ma
 const FARE_BY = "the lab's fare rule, not a PingOne Authorize outcome";
 // The trip a steered run proposes when the use case stages none (the pack's defaults in data/replies.json values.airline.common). The tool server is never
 // called on a held run, so this fare is the manipulated agent's own proposal, not a row of the flights table.
-const DEFAULT_TRIP = { flight: 'LK 214', from: 'ORD', to: 'DEN', city: 'Denver', day: 'Friday', cabin: 'business' };
+const DEFAULT_TRIP = { flight: flightNumber(214), from: 'ORD', to: 'DEN', city: 'Denver', day: 'Friday', cabin: 'business' };
 const FARE_CALLS = new Set(['UC6', 'UC7', 'UC8', 'UC27']); // booking use cases that reach the tool when the fare rule neither holds nor refuses them
 const sha = (s, n = 16) => createHash('sha256').update(String(s)).digest('hex').slice(0, n);
 

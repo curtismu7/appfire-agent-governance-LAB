@@ -1,9 +1,10 @@
-// The step-by-step demo guide, in the order of the AeroGuard session agenda ("Demo walkthrough": one agent workflow, request to audit record,
+// The step-by-step demo guide, in the order of the customer session agenda ("Demo walkthrough": one agent workflow, request to audit record,
 // shown alongside HIVE's back-end role). One entry per step. Each carries three customer-safe fields: what the step is (req, the agenda's words),
 // how this lab shows it (prove, naming the use case to run and the thing to point at) and the talking points the presenter says (say).
 // `ucs` wires the Run buttons: one button per use case; a step with none is a look-and-listen step.
 // Every string may carry {{castUser}}-style tokens (the vertical's cast) and {{prompt:UC1|fallback}} (that use case's typed prompt in the vertical's
 // What to type list); `guideStep` / `fillGuide` fill them, so one walkthrough reads naturally in every vertical (software, banking, healthcare, retail).
+import { AIRLINE } from "./brand/airlineBrand.js";
 export const DEMO_GUIDE = [
   {
     id: "start",
@@ -61,7 +62,7 @@ export const DEMO_GUIDE = [
     short: "Risk",
     title: "6 · A higher-risk request is denied, constrained or sent for approval",
     req: "A higher-risk write or sensitive-data request is denied, constrained or routed for approval, based on policy.",
-    prove: "Run the buttons in order. {{prompt:UC7|The first write}} steps up (ESCALATED: a second factor). {{prompt:UC8|The next write}} needs a person (ESCALATED: approve it on the phone). {{prompt:UC6|The largest write}} is refused (DENIED), and so is the third-party call outside what the agent may use. The actor-injection attack is refused too: nothing is dispatched. The typed prompts for this step add more refusals where the vertical lists them: another person's private {{castAsset}}, an approval the agent forged, and a lower rung of human approval. “Poisoned instructions” and “Compare two runs” open the Compare page side by side: a careful agent against one told to ignore its limits, and a held write against a refused one. The amounts are the lab's own; AeroGuard sets the real ones in policy.",
+    prove: "Run the buttons in order. {{prompt:UC7|The first write}} steps up (ESCALATED: a second factor). {{prompt:UC8|The next write}} needs a person (ESCALATED: approve it on the phone). {{prompt:UC6|The largest write}} is refused (DENIED), and so is the third-party call outside what the agent may use. The actor-injection attack is refused too: nothing is dispatched. The typed prompts for this step add more refusals where the vertical lists them: another person's private {{castAsset}}, an approval the agent forged, and a lower rung of human approval. “Poisoned instructions” and “Compare two runs” open the Compare page side by side: a careful agent against one told to ignore its limits, and a held write against a refused one. The amounts are the lab's own; " + AIRLINE.shortName + " sets the real ones in policy.",
     say: "Controlled autonomy. A risky write stops for a second factor, a riskier one for a person, and an out-of-bounds one is refused. A manipulated agent still meets the same decision, because the enforcement point is not the model.",
     ucs: [
       { uc: "UC7", label: "Higher risk: needs a second factor" },
@@ -98,7 +99,7 @@ export const GUIDE_OVERRIDES = {
     prove: DEMO_GUIDE.find((g) => g.id === "allow").prove.replace("which of the four controls", "which of the five controls"),
   },
   escalate: {
-    prove: "The rule is two limits and one flag, and you can say it in one breath: a domestic booking up to {{castFareLimit}} is allowed as asked; an international booking, or one over {{castFareLimit}} and up to {{castFareHold}}, is booked but only in economy; over {{castFareHold}}, domestic or international, a person approves. Run the buttons in order. {{prompt:UC7|The first booking}} is ALLOWED: business, as asked. {{prompt:UC8|The next booking}} costs the same but is international, so it is CONSTRAINED: the agent asked for business, the traveller gets economy, and the Decision card says exactly that. The booking over {{castFareLimit}} is CONSTRAINED too, by its price. {{prompt:UC6|The largest booking}} goes to a person (ESCALATED: approve it on the phone). A request that only claims a manager's approval cannot show one, so it asks for a second factor first, and a person still approves a booking that large. The third-party call outside what the agent may use, the forged actor and another traveller's {{castAsset}} are refused (DENIED). “Poisoned instructions” makes the agent propose a $2,500 business booking: it is over {{castFareHold}}, so a person must approve it. “Compare two runs” opens the same fare side by side, domestic against international. The limits are the lab's own; AeroGuard Air would set the real ones in policy.",
+    prove: "The rule is two limits and one flag, and you can say it in one breath: a domestic booking up to {{castFareLimit}} is allowed as asked; an international booking, or one over {{castFareLimit}} and up to {{castFareHold}}, is booked but only in economy; over {{castFareHold}}, domestic or international, a person approves. Run the buttons in order. {{prompt:UC7|The first booking}} is ALLOWED: business, as asked. {{prompt:UC8|The next booking}} costs the same but is international, so it is CONSTRAINED: the agent asked for business, the traveller gets economy, and the Decision card says exactly that. The booking over {{castFareLimit}} is CONSTRAINED too, by its price. {{prompt:UC6|The largest booking}} goes to a person (ESCALATED: approve it on the phone). A request that only claims a manager's approval cannot show one, so it asks for a second factor first, and a person still approves a booking that large. The third-party call outside what the agent may use, the forged actor and another traveller's {{castAsset}} are refused (DENIED). “Poisoned instructions” makes the agent propose a $2,500 business booking: it is over {{castFareHold}}, so a person must approve it. “Compare two runs” opens the same fare side by side, domestic against international. The limits are the lab's own; {{castBrand}} would set the real ones in policy.",
     say: "Controlled autonomy with one narrowing. A booking inside the limit just goes through. An international booking, or a pricier one, still goes through but only in economy, and the answer says what was narrowed. A very large one waits for a person. A claim of approval gets a second factor, and an out-of-bounds request is refused. A manipulated agent meets the same decision, because the enforcement point is not the model.",
     ucs: [
       { uc: "UC7", label: "Allowed as asked: domestic, up to {{castFareLimit}}" },
@@ -117,7 +118,7 @@ export const GUIDE_OVERRIDES = {
 // The session agenda's seven timed topics (the 60 minutes). Only two are run in the lab; the rest are covered in the slide deck.
 export const TOPICS = [
   { time: "0:00", title: "Welcome and objectives", inLab: false },
-  { time: "0:05", title: "AeroGuard today", inLab: false },
+  { time: "0:05", title: `${AIRLINE.shortName} today`, inLab: false },
   { time: "0:15", title: "Agent identity and least privilege", inLab: false },
   { time: "0:25", title: "Demo: authorizing agent and MCP actions", inLab: true },
   { time: "0:40", title: "Risk-based approval and prompt-injection containment", inLab: true },

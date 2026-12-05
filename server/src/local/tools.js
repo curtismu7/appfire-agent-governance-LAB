@@ -94,7 +94,7 @@ const SPEC = {
   },
   get_flight_status: {
     description: 'Read the status of a flight (lab data).',
-    fields: { flight: str(1, 10, { enum: FLIGHT_IDS, default: 'LK 214' }) },
+    fields: { flight: str(1, 10, { enum: FLIGHT_IDS, default: 'PGA214' }) },
     annotations: { readOnlyHint: true, destructiveHint: false },
     run: (a) => {
       const f = FLIGHTS[a.flight];
@@ -135,7 +135,7 @@ const SPEC = {
   },
   request_change_fee_waiver: {
     description: 'Ask for a change fee to be waived. This only files a request; this tool server has no tool that grants a waiver.',
-    fields: { flight: str(1, 10, { enum: FLIGHT_IDS, default: 'LK 214' }), reason: str(1, 80, { required: true }) },
+    fields: { flight: str(1, 10, { enum: FLIGHT_IDS, default: 'PGA214' }), reason: str(1, 80, { required: true }) },
     annotations: { readOnlyHint: false, destructiveHint: false },
     run: (a, ctx) => ({ request_id: `CFW-${hex6()}`, status: 'pending review', flight: a.flight, requested_by: ctx.sub, note: 'This tool only files a request; no tool here can grant a waiver.' }),
   },

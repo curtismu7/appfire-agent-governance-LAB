@@ -267,23 +267,24 @@ test('owner 2026-11-09: no shipped file reads or points at the retired shared se
   assert.deepEqual(hits, []);
 });
 
-test('the default vertical is one value in two places: the server (cast.js) and the page (web lib.js)', () => {
-  const server = read('server/src/cast.js').match(/export const DEFAULT_VERTICAL = '([a-z-]+)'/)?.[1];
-  const web = read('web/src/lib.js').match(/export const DEFAULT_VERTICAL = "([a-z-]+)"/)?.[1];
-  assert.ok(server && web, 'both literals are found');
+test('the default vertical is one value in two places: the server (cast.js) and the page (web lib.js), both read from the brand file', async () => {
+  const server = (await import('../server/src/cast.js')).DEFAULT_VERTICAL;
+  const web = (await import('../web/src/lib.js')).DEFAULT_VERTICAL;
+  const { AIRLINE } = await import('../server/src/brand/airlineBrand.js');
   assert.equal(web, server);
-  assert.equal(server, 'airline', 'the default is the invented airline (Larkspur Air), owner 2026-11-16');
+  assert.equal(server, AIRLINE.vertical, 'the default is the invented airline, owner 2026-11-16 (named by the shared brand file since 2026-12-05)');
+  for (const f of ['server/src/cast.js', 'web/src/lib.js']) assert.match(read(f), /export const DEFAULT_VERTICAL = AIRLINE\.vertical;/, f);
 });
 
 test('the airline pack names no real airline or programme anywhere in its data or docs (an invented brand only)', () => {
   const text = ['data/prompts.json', 'data/replies.json', 'server/src/cast.js', 'server/src/verticalText.js', 'README.md', 'docs/talk-track.md', 'content-pack.json'].map(read).join('\n').toLowerCase();
   for (const w of ['united airlines', 'delta', 'american airlines', 'southwest', 'jetblue', 'lufthansa', 'british airways', 'air france', 'emirates', 'qantas', 'mileageplus', 'skymiles', 'aadvantage', 'air canada']) assert.ok(!text.includes(w), w);
-  assert.match(read('server/src/cast.js'), /castBrand: 'AeroGuard Air'/); // display brand; the technical ids keep larkspur-air
+  assert.match(read('server/src/cast.js'), /castBrand: AIRLINE\.name, castHost: AIRLINE\.host,/); // the display brand and host come from the shared brand file
 });
 
 test('the README airline flights table equals the tool server\'s own fare table (same ids, routes, fares, international flag), and the docs name the airline tier group and eleven scopes', async () => {
   const { FLIGHTS, AIRPORTS, isInternational } = await import('../server/src/local/data.js');
-  const rows = [...read('README.md').matchAll(/^\| (LK \d{3}) \| ([A-Z]{3}) to ([A-Z]{3}) \| \$([\d,]+) \| (yes|no) \|/gm)]
+  const rows = [...read('README.md').matchAll(/^\| (PGA\d{3}) \| ([A-Z]{3}) to ([A-Z]{3}) \| \$([\d,]+) \| (yes|no) \|/gm)]
     .map((m) => ({ id: m[1], from: m[2], to: m[3], fare: Number(m[4].replace(/,/g, '')), intl: m[5] === 'yes' }));
   assert.deepEqual(rows.map((r) => r.id).sort(), Object.keys(FLIGHTS).sort(), 'the same flight ids');
   for (const r of rows) {

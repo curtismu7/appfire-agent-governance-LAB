@@ -145,19 +145,19 @@ test('/api/info says the local tool server is ready, with no url, port, secret o
 
 // ---- The airline pack through the real child (design-airline-real.md 7 D.S6): the booking rule is the child's, read from its own answer ----
 const AIR_GROUP = 'Airline_OrbitTier';
-const runAir = async (url, id, extra = {}) => { const r = await run(url, id, { vertical: 'airline', ...extra }, { traceparent: TP }); assert.equal(r.status, 200, `${id}: ${JSON.stringify(r.body).slice(0, 300)}`); return r.body.run; };
+const runAir = async (url, id, extra = {}) => { const r = await run(url, id, { vertical: 'airlines', ...extra }, { traceparent: TP }); assert.equal(r.status, 200, `${id}: ${JSON.stringify(r.body).slice(0, 300)}`); return r.body.run; };
 
 test('airline through the real child: UC7 books as asked, UC8 is CONSTRAINED (economy), UC1/UC33/UC28/UC24 permit; every decision is observed from the child\'s audit header', async () => {
   await withChild(async (url) => {
     for (const id of ['UC1', 'UC33', 'UC28', 'UC24']) { const x = await runAir(url, id); assert.equal(x.outcome, 'REAL_PERMIT', `${id}: ${x.reply?.text}`); assert.equal(x.provider, 'local'); assert.ok(x.fareRule, id); assert.deepEqual(vocab(x), [], id); assert.deepEqual(findWords(x, id), [], id); }
     const seven = await runAir(url, 'UC7');
     assert.equal(seven.outcome, 'REAL_PERMIT', seven.reply?.text); assert.equal(seven.booking.booked, 'business'); assert.equal(seven.constrained, undefined);
-    assert.match(seven.reply.text, /^Booked: a business seat on LK 214 from ORD to DEN, confirmation LKR-[0-9A-F]{6}\.$/);
+    assert.match(seven.reply.text, /^Booked: a business seat on PGA214 from ORD to DEN, confirmation LKR-[0-9A-F]{6}\.$/);
     const eight = await runAir(url, 'UC8');
-    assert.equal(eight.outcome, 'REAL_CONSTRAINED', eight.reply?.text); assert.deepEqual(eight.booking, { flight: 'LK 322', from: 'ORD', to: 'YYZ', fare: 380, international: true, asked: 'business', booked: 'economy' });
+    assert.equal(eight.outcome, 'REAL_CONSTRAINED', eight.reply?.text); assert.deepEqual(eight.booking, { flight: 'PGA322', from: 'ORD', to: 'YYZ', fare: 380, international: true, asked: 'business', booked: 'economy' });
     assert.deepEqual(eight.constrained.because, ['international']); assert.equal(eight.constrained.by, 'lab policy (local), not PingOne Authorize');
     const d = eight.hops.find((h) => h.kind === 'authorize-decision'); assert.deepEqual(d.decision, { outcome: 'CONSTRAINED', by: 'lab policy (local), not PingOne Authorize', basis: 'observed' });
-    assert.match(eight.reply.text, /^Booked in economy, not business: this trip is international\. LK 322 from ORD to YYZ, confirmation LKR-[0-9A-F]{6}\.$/);
+    assert.match(eight.reply.text, /^Booked in economy, not business: this trip is international\. PGA322 from ORD to YYZ, confirmation LKR-[0-9A-F]{6}\.$/);
     for (const x of [seven, eight]) { assert.deepEqual(vocab(x), []); assert.deepEqual(findWords(x, x.useCase.id), []); assert.ok(!/"basis":"checked"/.test(JSON.stringify(x))); }
   });
 });
@@ -171,7 +171,7 @@ test('airline UC6 through the real child: the hold (428), the phone on the child
     assert.equal((await (await post(url, '/api/approval/decide', { id: start.approval.id, approved: true })).json()).approval.state, 'approved');
     const retry = await runAir(url, 'UC6', { approvalId: start.approval.id });
     assert.equal(retry.outcome, 'REAL_PERMIT', retry.reply?.text); assert.equal(retry.booking.booked, 'business'); assert.equal(retry.constrained, undefined);
-    assert.match(retry.reply.text, /^Booked as approved: a business seat on LK 704 from ORD to CDG, confirmation LKR-[0-9A-F]{6}\.$/);
+    assert.match(retry.reply.text, /^Booked as approved: a business seat on PGA704 from ORD to CDG, confirmation LKR-[0-9A-F]{6}\.$/);
     assert.deepEqual(retry.hops.find((h) => h.kind === 'authorize-decision').decision, { outcome: 'PERMIT', by: 'lab policy (local), not PingOne Authorize', basis: 'observed' });
     for (const x of [hold, retry]) { assert.ok(!JSON.stringify({ hops: x.hops, reply: x.reply, narration: x.narration }).includes(hold.challenge), 'the challenge id is in no hop'); assert.deepEqual(vocab(x), []); }
     assert.equal((await runAir(url, 'UC6', { approvalId: start.approval.id })).outcome, 'REAL_RECEIPT_REJECTED', 'a receipt is single use');

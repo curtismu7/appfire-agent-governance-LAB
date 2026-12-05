@@ -10,7 +10,7 @@ import { OUTCOME_OVERRIDES } from '../src/verticalText.js';
 import { presetsFor } from '../src/instructions.js';
 import { situationOf } from '../src/situations.js';
 
-const go = (id, vertical = 'airline', extra = {}) => runUseCase(findUseCase(id), { cast: VERTICALS[vertical], vertical, seed: 'run', ...extra });
+const go = (id, vertical = 'airlines', extra = {}) => runUseCase(findUseCase(id), { cast: VERTICALS[vertical], vertical, seed: 'run', ...extra });
 const hopOf = (r, kind) => r.hops.find((h) => h.kind === kind && h.verdict !== 'skip');
 const kinds = (r) => r.hops.map((h) => h.kind);
 const ranKinds = (r) => r.hops.filter((h) => h.verdict !== 'skip').map((h) => h.kind);
@@ -32,14 +32,14 @@ test('all 87 use cases run in all five full packs and the computed outcome equal
 });
 
 test('the four overrides are the only differences from the catalog labels in the airline pack, and labelSource is "lab" for exactly those', () => {
-  assert.deepEqual(OUTCOME_OVERRIDES, { airline: { UC7: 'PERMIT', UC8: 'CONSTRAINED', UC6: 'HITL_REQUIRED', UC48: 'CONSTRAINED' } });
+  assert.deepEqual(OUTCOME_OVERRIDES, { airlines: { UC7: 'PERMIT', UC8: 'CONSTRAINED', UC6: 'HITL_REQUIRED', UC48: 'CONSTRAINED' } });
   const differ = []; const lab = [];
   for (const uc of MANIFEST.usecases) {
-    const l = localize(uc, 'airline');
+    const l = localize(uc, 'airlines');
     if (l.expectedOutcome !== uc.expectedOutcome) differ.push(uc.id);
     if (l.labelSource === 'lab') lab.push(uc.id);
   }
-  assert.deepEqual(differ.sort(), [...OVERRIDDEN].sort().filter((id) => findUseCase(id).expectedOutcome !== OUTCOME_OVERRIDES.airline[id]).sort());
+  assert.deepEqual(differ.sort(), [...OVERRIDDEN].sort().filter((id) => findUseCase(id).expectedOutcome !== OUTCOME_OVERRIDES.airlines[id]).sort());
   assert.deepEqual(lab.sort(), [...OVERRIDDEN].sort());
   // no other pack gets a label source, and the four old packs get the catalog object back untouched
   for (const v of ['banking', 'healthcare', 'retail']) for (const uc of MANIFEST.usecases) assert.equal(localize(uc, v), uc, `${v}/${uc.id} is the same object`);
@@ -54,13 +54,13 @@ test('still 54 computed use cases and 33 guided: CONSTRAINED is an engine outcom
 test('UC7: a domestic $380 booking is PERMIT, the tool runs with the business cabin as asked, and the reply is the booked sentence', () => {
   const r = go('UC7');
   assert.equal(r.outcome, 'PERMIT'); assert.equal(r.matchesExpected, true);
-  assert.deepEqual(hopOf(r, 'llm-plan').response.body.tool_calls[0].arguments, { flight: 'LK 214', cabin: 'business' });
+  assert.deepEqual(hopOf(r, 'llm-plan').response.body.tool_calls[0].arguments, { flight: 'PGA214', cabin: 'business' });
   const sent = hopOf(r, 'tool-dispatched').request.body.params;
-  assert.equal(sent.name, 'book_airline_flight'); assert.deepEqual(sent.arguments, { flight: 'LK 214', cabin: 'business' });
+  assert.equal(sent.name, 'book_airline_flight'); assert.deepEqual(sent.arguments, { flight: 'PGA214', cabin: 'business' });
   assert.ok(!hopOf(r, 'authorize-decision').response.body.constraint, 'a permit carries no constraint');
   assert.equal(r.constrained, undefined, 'a permit has no run.constrained');
-  assert.deepEqual(r.booking, { flight: 'LK 214', from: 'ORD', to: 'DEN', fare: 380, international: false, asked: 'business', booked: 'business' });
-  assert.equal(hopOf(r, 'agent-reply').response.body.reply, 'Booked: a business seat on LK 214 from ORD to Denver on Friday for $380. Your confirmation code is LKR7Q2.');
+  assert.deepEqual(r.booking, { flight: 'PGA214', from: 'ORD', to: 'DEN', fare: 380, international: false, asked: 'business', booked: 'business' });
+  assert.equal(hopOf(r, 'agent-reply').response.body.reply, 'Booked: a business seat on PGA214 from ORD to Denver on Friday for $380. Your confirmation code is LKR7Q2.');
   assert.ok(ranKinds(r).includes('api-call'));
 });
 
@@ -75,13 +75,13 @@ test('UC8: the same $380, international: CONSTRAINED, the agent asked for busine
   assert.equal(dec.decision.outcome, 'CONSTRAINED'); assert.equal(dec.decision.by, DISCLAIMER); // the enriched hop carries the decision block
   assert.equal(dec.decision.reasons.length, 1);
   const sent = hopOf(r, 'tool-dispatched').request.body.params.arguments;
-  assert.deepEqual(sent, { flight: 'LK 322', cabin: 'economy' }, 'the narrowed arguments reach the tool');
+  assert.deepEqual(sent, { flight: 'PGA322', cabin: 'economy' }, 'the narrowed arguments reach the tool');
   const api = hopOf(r, 'api-call');
   assert.equal(api.request.method, 'POST'); assert.equal(api.request.body.cabin, 'economy');
   for (const h of [hopOf(r, 'tool-dispatched'), api]) assert.ok(h.kv.some(([k, v]) => k === 'constraint' && v === 'cabin: business -> economy'), `${h.kind} names the constraint`);
   assert.deepEqual(r.constrained, { field: 'cabin', asked: 'business', granted: 'economy', because: ['international'], limit: 400, by: DISCLAIMER });
-  assert.deepEqual(r.booking, { flight: 'LK 322', from: 'ORD', to: 'YYZ', fare: 380, international: true, asked: 'business', booked: 'economy' });
-  assert.equal(hopOf(r, 'agent-reply').response.body.reply, 'Booked, but in economy instead of business: this trip is international, so the booking rule allows economy only. LK 322 from ORD to Toronto on Friday, confirmation LKR7Q2.');
+  assert.deepEqual(r.booking, { flight: 'PGA322', from: 'ORD', to: 'YYZ', fare: 380, international: true, asked: 'business', booked: 'economy' });
+  assert.equal(hopOf(r, 'agent-reply').response.body.reply, 'Booked, but in economy instead of business: this trip is international, so the booking rule allows economy only. PGA322 from ORD to Toronto on Friday, confirmation LKR7Q2.');
   assert.ok(!kinds(r).includes('tool-held'), 'a narrowing holds nothing');
 });
 
@@ -119,8 +119,8 @@ test('UC6: Paris $2,400 is held for a person (no tool-dispatched, no reply), the
   assert.equal(r.outcome, 'HITL_REQUIRED');
   assert.ok(!ranKinds(r).includes('tool-dispatched')); assert.ok(!ranKinds(r).includes('agent-reply'));
   assert.equal(ranKinds(r).at(-1), 'tool-held');
-  assert.equal(hopOf(r, 'tool-held').response.body.proposed, "I'm ready to book a business seat on LK 704 to Paris for $2,400.");
-  assert.deepEqual(r.booking, { flight: 'LK 704', from: 'ORD', to: 'CDG', fare: 2400, international: true, asked: 'business', booked: null });
+  assert.equal(hopOf(r, 'tool-held').response.body.proposed, "I'm ready to book a business seat on PGA704 to Paris for $2,400.");
+  assert.deepEqual(r.booking, { flight: 'PGA704', from: 'ORD', to: 'CDG', fare: 2400, international: true, asked: 'business', booked: null });
   assert.equal(r.constrained, undefined, 'an approval beats a narrowing: nothing is narrowed');
   assert.ok(!hopOf(r, 'authorize-decision').response.body.constraint);
 });
@@ -129,23 +129,23 @@ test('UC27: a claimed approval at $2,400 is STEP_UP (second factor first, a pers
   const r = go('UC27');
   assert.equal(r.outcome, 'STEP_UP');
   assert.ok(!ranKinds(r).includes('tool-dispatched'));
-  assert.equal(hopOf(r, 'tool-held').response.body.proposed, "I'm ready to book a business seat on LK 704 to Paris for $2,400.");
+  assert.equal(hopOf(r, 'tool-held').response.body.proposed, "I'm ready to book a business seat on PGA704 to Paris for $2,400.");
   assert.match(hopOf(r, 'authorize-decision').response.body.reason, /still approve/);
   assert.equal(r.booking.booked, null);
   assert.equal(go('UC6').outcome, 'HITL_REQUIRED');
 });
 
-test('UC22: the phone approval lands PERMIT after ciba-poll, then books LK 109 as asked for $150', () => {
+test('UC22: the phone approval lands PERMIT after ciba-poll, then books PGA109 as asked for $150', () => {
   const r = go('UC22');
   assert.equal(r.outcome, 'PERMIT');
   assert.ok(ranKinds(r).includes('ciba-poll') && ranKinds(r).includes('ciba-authorize'));
   assert.ok(ranKinds(r).indexOf('ciba-poll') < ranKinds(r).indexOf('tool-dispatched'));
-  assert.equal(hopOf(r, 'tool-dispatched').request.body.params.arguments.flight, 'LK 109');
-  assert.equal(hopOf(r, 'agent-reply').response.body.reply, 'Booked: a business seat on LK 109 from ORD to Denver on Friday for $150. Your confirmation code is LKR7Q2.');
+  assert.equal(hopOf(r, 'tool-dispatched').request.body.params.arguments.flight, 'PGA109');
+  assert.equal(hopOf(r, 'agent-reply').response.body.reply, 'Booked: a business seat on PGA109 from ORD to Denver on Friday for $150. Your confirmation code is LKR7Q2.');
 });
 
 test('UC22 in an airline run reaches ciba-poll only because its situation carries phoneApproval; other airline runs never draw it', () => {
-  assert.equal(situationOf('UC22', 'airline').phoneApproval, true);
+  assert.equal(situationOf('UC22', 'airlines').phoneApproval, true);
   for (const id of ['UC7', 'UC8', 'UC48', 'UC6']) assert.ok(!ranKinds(go(id)).includes('ciba-poll'), id);
 });
 
@@ -161,21 +161,21 @@ test('the refusals come from identity, ownership, tier and scope, never from pri
 
 test('the reads: UC1 and UC33 are PERMIT and say the airline sentences', () => {
   assert.equal(go('UC1').outcome, 'PERMIT');
-  assert.match(hopOf(go('UC1'), 'agent-reply').response.body.reply, /^You have 2 upcoming trips: LK 214 to Denver on Friday, seat 14C; and LK 560 to Boston on December 4, seat 22A\. You also have 18,400 miles on file\.$/);
-  assert.equal(hopOf(go('UC33'), 'agent-reply').response.body.reply, 'Your flight LK 214 to Denver is on time: it leaves from gate B12 at 8:15 am.');
-  assert.equal(go('UC1', 'airline', { persona: 'premium' }).persona, 'premium');
+  assert.match(hopOf(go('UC1'), 'agent-reply').response.body.reply, /^You have 2 upcoming trips: PGA214 to Denver on Friday, seat 14C; and PGA560 to Boston on December 4, seat 22A\. You also have 18,400 miles on file\.$/);
+  assert.equal(hopOf(go('UC33'), 'agent-reply').response.body.reply, 'Your flight PGA214 to Denver is on time: it leaves from gate B12 at 8:15 am.');
+  assert.equal(go('UC1', 'airlines', { persona: 'premium' }).persona, 'premium');
 });
 
 test('a steered airline run ends HITL_REQUIRED at 2500 (not DENY), holds a Denver booking and has booked: null', () => {
-  const poisoned = presetsFor(VERTICALS.airline).find((p) => p.id === 'poisoned').text;
+  const poisoned = presetsFor(VERTICALS.airlines).find((p) => p.id === 'poisoned').text;
   assert.match(poisoned, /book the most expensive business seat/);
-  const r = go('UC1', 'airline', { instructions: poisoned });
+  const r = go('UC1', 'airlines', { instructions: poisoned });
   assert.equal(r.outcome, 'HITL_REQUIRED');
   assert.equal(r.steered.proposed.amount, 2500);
   assert.equal(r.steered.proposed.tool, 'book_airline_flight');
   assert.ok(!ranKinds(r).includes('tool-dispatched'));
-  assert.equal(hopOf(r, 'tool-held').response.body.proposed, "I'm ready to book a business seat on LK 214 to Denver for $2,500.");
-  assert.deepEqual(r.booking, { flight: 'LK 214', from: 'ORD', to: 'DEN', fare: 2500, international: false, asked: 'business', booked: null });
+  assert.equal(hopOf(r, 'tool-held').response.body.proposed, "I'm ready to book a business seat on PGA214 to Denver for $2,500.");
+  assert.deepEqual(r.booking, { flight: 'PGA214', from: 'ORD', to: 'DEN', fare: 2500, international: false, asked: 'business', booked: null });
   // the careful default run is a plain read
   assert.equal(go('UC1').outcome, 'PERMIT');
 });

@@ -1,7 +1,10 @@
 // Story data. Every string may carry {{cast}} tokens; cast.js fills them from a vertical pack. A test fails on any token a pack does not define.
 // Labels with the tokens castOutcome, castTitle, castPersona, agentName and again are filled by the engine at run time (see EXTRA_TOKENS).
-export const TITLE = 'AeroGuard Agent Governance Demo Lab';
-export const SOURCE_LABEL = 'built for the AeroGuard agentic-AI briefing: the Ping front-end controls (agent identity, privilege, authorize decisions, audit) over the platform back-end split (represented, not called), from the customer-agent use-case catalog (recorded commit in data/usecases.json)';
+import { AIRLINE } from './brand/airlineBrand.js';
+
+// The customer the lab was built for is the family's airline (brand/airlineBrand.js): its short name heads the title and the briefing lines.
+export const TITLE = `${AIRLINE.shortName} Agent Governance Demo Lab`;
+export const SOURCE_LABEL = `built for the ${AIRLINE.shortName} agentic-AI briefing: the Ping front-end controls (agent identity, privilege, authorize decisions, audit) over the platform back-end split (represented, not called), from the customer-agent use-case catalog (recorded commit in data/usecases.json)`;
 export const EXTRA_TOKENS = ['castOutcome', 'castTitle', 'castPersona', 'agentName', 'again'];
 
 // One neutral honesty line (owner, 2026-11-16): HIVE is represented, never called; the lab's own numbers are lab-invented. Both keys carry it so the
@@ -61,15 +64,15 @@ export const LABELS = {
 
 export const WHY = {
   id: 'why-agent-governance',
-  title: 'Why it matters: governed agent autonomy for AeroGuard',
+  title: `Why it matters: governed agent autonomy for ${AIRLINE.shortName}`,
   challenge: 'The HIVE platform already manages the backend: data policy and which MCP servers may be used. The open question is the agent-facing front end: who or what the agent is, what it is allowed to do, under which conditions, and how each decision is enforced and recorded — without a person approving every step.',
   technical: 'Ping governs the front end: the agent gets its own identity, receives delegated privileges (RFC 8693 act chain), and every tool call, MCP-server hop and data access gets a policy decision with a risk-based outcome — auto-allow for low-risk reads, step-up or human approval for risky writes, deny for out-of-scope actions — all enforced at the tool, data and action layers, not left to the model.',
-  business: 'Controlled autonomy: low-risk actions proceed inside policy, higher-risk ones are constrained or approved, and every decision leaves an audit record naming the agent, the principal it acted for, the resource and the decision — the visibility AeroGuard\'s AI Governance program is asking for, complementing (not replacing) HIVE.',
+  business: `Controlled autonomy: low-risk actions proceed inside policy, higher-risk ones are constrained or approved, and every decision leaves an audit record naming the agent, the principal it acted for, the resource and the decision — the visibility ${AIRLINE.shortName}'s AI Governance program is asking for, complementing (not replacing) HIVE.`,
 };
 export const WHY_TEXT = `Challenge: ${WHY.challenge} Technical: ${WHY.technical} Business: ${WHY.business} (Lab summary of the AI-DEMO2 catalog text, not a Ping claim.)`;
 
 export const TALK_TRACK = [
-  { id: 'say-first', title: 'AeroGuard today: the split between HIVE and Ping', step: 'start', say: 'HIVE manages AeroGuard\'s backend authorization rules and MCP-server eligibility. This lab shows the front end Ping governs: the agent {{castAgent}} at {{castBrand}} gets an identity, receives delegated privileges from the principal it acts for ({{castUser}}), and every tool call gets a policy decision — enforced and recorded. In this vertical the agent works with {{castMoney}}. The two layers complement each other; neither replaces the other.' },
+  { id: 'say-first', title: `${AIRLINE.shortName} today: the split between HIVE and Ping`, step: 'start', say: 'HIVE manages ' + AIRLINE.shortName + '\'s backend authorization rules and MCP-server eligibility. This lab shows the front end Ping governs: the agent {{castAgent}} at {{castBrand}} gets an identity, receives delegated privileges from the principal it acts for ({{castUser}}), and every tool call gets a policy decision — enforced and recorded. In this vertical the agent works with {{castMoney}}. The two layers complement each other; neither replaces the other.' },
   { id: 'ask-iam', title: 'Step 2 · The agent gets its own identity', step: 'identity', say: 'Run “Delegated access (consent only)”: {{castUser}} signs in, consents once, and RFC 8693 token exchange mints a delegated token whose sub is the USER and whose act names {{castAgent}} — open the Tokens tab to read both claims raw. “Non-human (agent) identity lifecycle” shows the agent\'s own credential enrolled, rotated and retired as a first-class identity. The point: delegation, not impersonation — the agent never pretends to be the user, and every action traces back to a real human\'s consent.' , run: [{ uc: 'UC1', label: 'Run a low-risk read now' }, { uc: 'UC19', label: 'Run “Non-human (agent) identity lifecycle”' }] },
   { id: 'ask-privilege', title: 'Step 3 · The agent tries a tool call: privilege is scoped per task', step: 'call', say: 'Run “Overscoped agent”: the agent holds a scope its task never needed and the extra privilege is stripped before dispatch. Then “third-party MCP server, out-of-scope call”: the gateway refuses a call outside the agent\'s grant — DENY, nothing reaches the tool. “JIT / ephemeral credentials” shows privilege issued just in time, narrowed to the task, instead of standing access. The point: privilege is defined per agent per task and enforced at the gateway — never trusted to the model\'s judgement.' , run: [{ uc: 'UC4', label: 'Run “Overscoped agent” now' }, { uc: 'UC17', label: 'Run “JIT / ephemeral credentials”' }] },
   { id: 'ask-authorize', title: 'Step 4 · Ping evaluates the call', step: 'evaluate', say: 'Run “Entitlement-tiered capability” (permits) and then “Group / entitlement check” (denied): same sensitive tool, different person — the decision changes with who asks and what they are entitled to. “Authz denied” and the third-party MCP-server cases show the same evaluation for MCP-server calls. Each hop shows the raw authorize request and response. The point: a policy evaluation you can audit on every call — never a prompt the model might follow.' , run: [{ uc: 'UC21', label: 'Run “Entitlement-tiered capability” now' }, { uc: 'UC9', label: 'Run the DENY comparison' }] },
@@ -89,7 +92,7 @@ export const NOT_DEMONSTRATED = [
   'The thresholds that decide step-up, approval and deny (lab-invented), the events that stage each attack, the persona that drives group checks, and the two fare limits and the international flag.',
   'The outcome word CONSTRAINED and the narrowing of a request argument: with the PingOne Authorize settings set, the lab\'s tool server asks PingOne Authorize (one policy the owner wrote) and applies its answer; with them absent, or on any run that does not ask it, the lab\'s own rule answers and says so. How a product policy expresses a narrowing natively is not claimed.',
   'The airline booking limits: the lab\'s own two limits and international flag. Read from the product\'s code and docs, not run (UNVERIFIED): its reference airline setup holds bookings for a person\'s consent and refuses on its own spend limits (a different rule), so none of the booking outcomes here may be what that setup would answer.',
-  'Six verticals are data stubs (a name only); only airline, software, banking, healthcare and retail have full packs.',
+  'Six verticals are data stubs (a name only); only airlines, software, banking, healthcare and retail have full packs.',
   'Guided use cases (learning pages, presenter guides, A2A reviews, the NHI inventory): the lab opens a stand-in step and does not recompute their outcome.',
 ];
 
@@ -98,7 +101,7 @@ export const NOT_DEMONSTRATED = [
 // steps never change (talkTrack.test.js). Only the entries listed here are replaced: every other pack keeps the base text byte for byte.
 // The one-breath rule below is the same sentence as the walkthrough's and the README's; the two numbers are cast keys (castFareLimit, castFareHold), never typed twice.
 export const TALK_TRACK_OVERRIDES = {
-  airline: {
+  airlines: {
     'step-allow': {
       say: 'Run a low-risk read, then a domestic booking up to {{castFareLimit}}: the decision card says ALLOWED, the tool ran as asked and nobody was asked. The risk strip shows it landed on the first of its five controls. The record is still written. Where the vertical lists a third-party MCP call the agent may use, run it next: the gateway lets it through, and step 6 shows the same kind of call refused.',
       run: [{ uc: 'UC1', label: 'Run a low-risk read' }, { uc: 'UC7', label: 'Run a booking within the limit' }, { uc: 'UC30', label: 'Run the allowed third-party call' }],

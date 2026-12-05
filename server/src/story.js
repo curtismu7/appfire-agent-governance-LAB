@@ -6,7 +6,7 @@ import { MANIFEST } from './manifest.js';
 export function buildStory(cast, vertical) {
   const raw = rawStory();
   // The airline pack (castFareRule) words three entries and the honesty line its own way; every other pack takes the base text.
-  const over = cast.castFareRule && Object.hasOwn(TALK_TRACK_OVERRIDES, 'airline') ? TALK_TRACK_OVERRIDES.airline : null;
+  const over = cast.castFareRule && Object.hasOwn(TALK_TRACK_OVERRIDES, 'airlines') ? TALK_TRACK_OVERRIDES.airlines : null;
   const s = fillDeep({ ...raw, talkTrack: over ? raw.talkTrack.map((t) => (Object.hasOwn(over, t.id) ? { ...t, ...over[t.id] } : t)) : raw.talkTrack, labels: undefined }, cast);
   return {
     title: s.title, banner: s.banner, talkTrack: s.talkTrack, why: s.why, notDemonstrated: s.notDemonstrated, sourceLabel: SOURCE_LABEL,

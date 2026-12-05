@@ -18,15 +18,16 @@ import { WhatToType } from "./components/AgentColumn";
 import { DEFAULT_VERTICAL } from "./lib";
 import { mockApi, runBody } from "./testFixtures";
 import userEvent from "@testing-library/user-event";
+import { AIRLINE } from "./brand/airlineBrand.js";
 
 const DISCLAIMER = "the lab's fare rule, not a PingOne Authorize outcome";
 const FARE = { limit: 400, hold: 1500, from: "business", to: "economy" };
 const hop = (kind, body, extra = {}) => ({ n: 1, kind, verdict: "ok", response: { body }, ...extra });
 const tokens = [{ label: "user token", claims: { sub: "elena.novak" } }, { label: "exchanged token", claims: { sub: "elena.novak", act: { sub: "travel-assistant" } } }];
-const plan = hop("llm-plan", { tool_calls: [{ name: "book_airline_flight", arguments: { flight: "LK 214", cabin: "business" } }] });
+const plan = hop("llm-plan", { tool_calls: [{ name: "book_airline_flight", arguments: { flight: "PGA214", cabin: "business" } }] });
 const az = (decision, reason) => hop("authorize-decision", { decision, reason }, { request: { body: { subject: "elena.novak", action: "book_airline_flight", context: { act: { sub: "travel-assistant" } } } } });
 const run = (outcome, decision, reason, booking, extra = {}) => ({ kind: "flow", computed: true, outcome, fareRule: FARE, tokens, booking, hops: [plan, az(decision, reason)], ...extra });
-const BOOK = { flight: "LK 214", from: "ORD", to: "DEN", fare: 380, international: false, asked: "business", booked: "business" };
+const BOOK = { flight: "PGA214", from: "ORD", to: "DEN", fare: 380, international: false, asked: "business", booked: "business" };
 
 describe("the decider is the lab's fare rule in every airline booking outcome", () => {
   const held = run("HITL_REQUIRED", "HITL_REQUIRED", "$2,400 is over the $1,500 limit, so a person must approve it (lab-invented limit)", { ...BOOK, fare: 2400, booked: null });
@@ -50,7 +51,7 @@ describe("the decider is the lab's fare rule in every airline booking outcome", 
     expect(field(decisionOf(four), "policy")).toMatch(/^Agent Authorize: /);
   });
   test("the chat card for a hold is labelled with the fare rule on a booking, Authorize elsewhere", () => {
-    const withHold = (r) => ({ ...r, hops: [...r.hops, hop("tool-held", { proposed: "I'm ready to book a business seat on LK 704 to Paris for $2,400." })] });
+    const withHold = (r) => ({ ...r, hops: [...r.hops, hop("tool-held", { proposed: "I'm ready to book a business seat on PGA704 to Paris for $2,400." })] });
     expect(replyOf(withHold(held)).who).toBe("Fare rule");
     expect(replyOf(withHold(held)).approval.head).toBe("A person must approve");
     expect(approverOf({ outcome: "HITL_REQUIRED", hops: [] })).toBe("Authorize");
@@ -136,7 +137,7 @@ describe("a hand-off use case never sits in a step's chips on the airline pack",
     expect(promptGroups(prompts).more).toEqual([]);
   });
   test("the picker shows the hand-off prompts under Opens its own app", () => {
-    render(<WhatToType prompts={prompts} vertical="airline" verticalLabel="Larkspur Air" verticals={[]} stub={false} typeAndSend={() => {}} fare />);
+    render(<WhatToType prompts={prompts} vertical="airlines" verticalLabel={AIRLINE.name} verticals={[]} stub={false} typeAndSend={() => {}} fare />);
     const sel = screen.getByTestId("wtt-select");
     const awayGroup = [...sel.querySelectorAll("optgroup")].find((g) => g.label === "Opens its own app");
     expect([...awayGroup.querySelectorAll("option")].map((o) => o.value).sort()).toEqual(["UC22", "UC30", "UC31"]);
@@ -179,7 +180,7 @@ describe("the page checks a run against the label it really uses", () => {
   });
   test("the history column says so per row", async () => {
     vi.stubGlobal("fetch", () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ max: 100, count: 2, runs: [
-      { seq: 1, id: "UC8", vertical: "airline", persona: "standard", outcome: "CONSTRAINED", matchesExpected: true, labelSource: "lab", traceId: "a".repeat(32) },
+      { seq: 1, id: "UC8", vertical: "airlines", persona: "standard", outcome: "CONSTRAINED", matchesExpected: true, labelSource: "lab", traceId: "a".repeat(32) },
       { seq: 2, id: "UC1", vertical: "banking", persona: "standard", outcome: "PERMIT", matchesExpected: true, traceId: "b".repeat(32) },
     ] }) }));
     render(<RunHistory refresh={0} />);
@@ -193,7 +194,7 @@ describe("the page checks a run against the label it really uses", () => {
 describe("hand-off pieces on the airline pack", () => {
   const uc = (over) => ({ id: "UC8", title: "International booking, economy only", route: { route: "Here + go deeper", app: "hitl-mfa-lab", basis: "x" }, ...over });
   test("go deeper is not offered for the pack's own label", () => {
-    const { container } = render(<GoDeeper uc={uc({ labelSource: "lab" })} vertical="airline" userId="elena.novak" />);
+    const { container } = render(<GoDeeper uc={uc({ labelSource: "lab" })} vertical="airlines" userId="elena.novak" />);
     expect(container.textContent).toBe("");
     cleanup();
     render(<GoDeeper uc={uc({})} vertical="banking" userId="alex.morgan" />);
@@ -205,7 +206,7 @@ describe("hand-off pieces on the airline pack", () => {
       { id: "UC31", title: "Third-party MCP server, out of scope", route: { route: "Hand off", app: "mcp-gateway-lab" } },
     ] }] };
     const sel = catalog.tracks[0].usecases[0];
-    const { container } = render(<HandoffSummary uc={sel} catalog={catalog} vertical="airline" userId="elena.novak" />);
+    const { container } = render(<HandoffSummary uc={sel} catalog={catalog} vertical="airlines" userId="elena.novak" />);
     const list = container.querySelector(".evsum__list").textContent;
     expect(list).not.toMatch(/UC\d/);
     expect(list).toContain("Third-party MCP server, out of scope");
@@ -231,8 +232,9 @@ describe("the phone after an approval on an airline hold", () => {
 describe("a resumed vertical the server no longer has falls back to the default", () => {
   beforeEach(() => { window.location.hash = ""; window.sessionStorage.clear(); window.localStorage.clear(); forgetWorkspace(); });
   afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.history.replaceState(null, "", "/"); });
-  test("a stale id ('airlines') loads the default pack and shows no error", async () => {
-    window.sessionStorage.setItem(`cal.resume.${workspaceId()}`, JSON.stringify({ turns: [], selectedId: null, vertical: "airlines", persona: "standard" }));
+  // 'airline' is the airline pack's own id before 2026-12-05 (now "airlines"): a tab saved then opens the airline pack again, with no error.
+  test("a stale id ('airline') loads the default pack and shows no error", async () => {
+    window.sessionStorage.setItem(`cal.resume.${workspaceId()}`, JSON.stringify({ turns: [], selectedId: null, vertical: "airline", persona: "standard" }));
     window.history.replaceState(null, "", "/?returned=agent-audit-trail&uc=UC7");
     const api = mockApi();
     vi.stubGlobal("fetch", api);
@@ -269,7 +271,7 @@ describe("the Human approval page opens only for an airline run that held", () =
     await u.click(screen.getByTestId("run"));
     await screen.findByTestId("result");
   };
-  const FARE_RUN = { vertical: "airline", fareRule: FARE };
+  const FARE_RUN = { vertical: "airlines", fareRule: FARE };
   test("an allowed booking (no hold) and a narrowed one open no Human approval page", async () => {
     await open({ ...FARE_RUN, outcome: "PERMIT" });
     expect(screen.queryByTestId("nav-more")).toBeNull();

@@ -48,7 +48,7 @@ async function withAuthorize(fn, { settings = authorizeSettings(), extraSettings
     }, { env: ENV, real, local, providers });
   } finally { await local.stop(); await p1.close(); }
 }
-const runAir = async (url, id, extra = {}) => { const r = await run(url, id, { vertical: 'airline', ...extra }, { traceparent: TP }); assert.equal(r.status, 200, `${id}: ${JSON.stringify(r.body).slice(0, 300)}`); return r.body.run; };
+const runAir = async (url, id, extra = {}) => { const r = await run(url, id, { vertical: 'airlines', ...extra }, { traceparent: TP }); assert.equal(r.status, 200, `${id}: ${JSON.stringify(r.body).slice(0, 300)}`); return r.body.run; };
 const decisionHop = (x) => x.hops.find((h) => h.kind === 'authorize-decision');
 const bearerOf = (p1) => /^Bearer (.+)$/.exec(p1.seen.find((c) => c.url.includes('/decisionEndpoints/')).headers.authorization)[1];
 
@@ -80,7 +80,7 @@ test('Denver, Authorize on: PingOne Authorize answered permit; the data says who
     const x = await runAir(url, 'UC7');
     assert.equal(x.outcome, 'REAL_PERMIT'); assert.equal(x.provider, 'local');
     assert.equal(x.decidedBy, 'pingone-authorize'); assert.deepEqual(x.authorize, { configured: true, asked: true, answered: true, code: 'airline-permit-as-asked', reason: null });
-    assert.deepEqual(x.booking, { flight: 'LK 214', from: 'ORD', to: 'DEN', fare: 380, international: false, asked: 'business', booked: 'business' });
+    assert.deepEqual(x.booking, { flight: 'PGA214', from: 'ORD', to: 'DEN', fare: 380, international: false, asked: 'business', booked: 'business' });
     const d = decisionHop(x);
     assert.deepEqual([d.from, d.to, d.title, d.fact, d.decidedBy, d.source, d.verdict], ['toolserver', 'authorize', 'PingOne Authorize (P1AZ)', 'PingOne Authorize decided', 'pingone-authorize', 'real', 'ok']);
     assert.equal(d.label, 'PingOne Authorize decision: PERMIT (airline-permit-as-asked), asked by the tool server (local) and read from its answer to tools/call');
@@ -116,7 +116,7 @@ test('Toronto, Authorize on: CONSTRAINED (economy booked), the statement code na
     const d = decisionHop(x);
     assert.equal(d.decision.line, `${BY} returned PERMIT with the statement airline-economy-intl; the lab read that as economy only and applied it`); assert.equal(d.decision.outcome, 'PERMIT', 'what PingOne Authorize returned, not the lab word'); assert.equal(d.authorize.outcome, 'CONSTRAINED', 'the lab\'s own reading'); assert.equal(d.authorize.said, 'PERMIT');
     assert.match(d.note, /^PingOne Authorize returned PERMIT with the statement airline-economy-intl, which this lab reads as economy only\. The tool server \(local\) applied it: the cabin was narrowed from business to economy\./);
-    assert.match(x.reply.text, /^Booked in economy, not business: this trip is international\. LK 322 from ORD to YYZ, confirmation LKR-[0-9A-F]{6}\.$/);
+    assert.match(x.reply.text, /^Booked in economy, not business: this trip is international\. PGA322 from ORD to YYZ, confirmation LKR-[0-9A-F]{6}\.$/);
     assert.equal(x.booking.booked, 'economy'); noAzSecrets(x, p1, 'Toronto');
     for (const h of authorizeWords(x)) assert.ok(h.inDecisionHop || AZ_PHRASES.test(h.v), `${h.where}: ${h.v}`);
   });
@@ -135,7 +135,7 @@ test('Paris, Authorize on: held for a person (428), the phone approves on the la
     assert.equal((await (await post(url, '/api/approval/decide', { id, approved: true })).json()).approval.state, 'approved');
     const retry = await runAir(url, 'UC6', { approvalId: id });
     assert.equal(retry.outcome, 'REAL_PERMIT', retry.reply?.text); assert.equal(retry.decidedBy, 'pingone-authorize'); assert.equal(retry.authorize.code, 'airline-approved-as-asked'); assert.equal(retry.constrained, undefined);
-    assert.equal(retry.booking.booked, 'business'); assert.match(retry.reply.text, /^Booked as approved: a business seat on LK 704/);
+    assert.equal(retry.booking.booked, 'business'); assert.match(retry.reply.text, /^Booked as approved: a business seat on PGA704/);
     assert.equal(decisionHop(retry).decision.line, `${BY} returned PERMIT with the statement airline-approved-as-asked; the lab read that as book as approved and applied it`);
     assert.match(decisionHop(retry).note, /^PingOne Authorize returned PERMIT with the statement airline-approved-as-asked, which this lab reads as: approved, once the lab's approval service vouched for the receipt\. The approval was given on the lab's own approval service\./);
     assert.deepEqual(fake.seen.map((s) => s.parameters.AirApproval), ['none', 'verified'], 'Authorize saw none, then verified');
@@ -296,8 +296,8 @@ test('a tool server whose audit header names PingOne Authorize, with no record o
 });
 
 test('a booking Authorize narrowed or approved says why from the CODE only: no dollar figure of the lab is put in a sentence attributed to PingOne Authorize', () => {
-  const booking = (extra = {}) => ({ content: [{ type: 'text', text: JSON.stringify({ lab_invented: true, status: 'booked', flight: 'LK 214', from: 'ORD', to: 'DEN', confirmation: 'LKR-ABCDEF', cabin_booked: 'economy', constrained: { field: 'cabin', asked: 'business', granted: 'economy', because: ['over-limit'], limit: 300 }, ...extra }) }] });
-  assert.match(replyText('book_airline_flight', booking(), { provider: 'local', byAuthorize: true }), /^Booked in economy, not business: the fare is over the policy's limit\. LK 214/);
+  const booking = (extra = {}) => ({ content: [{ type: 'text', text: JSON.stringify({ lab_invented: true, status: 'booked', flight: 'PGA214', from: 'ORD', to: 'DEN', confirmation: 'LKR-ABCDEF', cabin_booked: 'economy', constrained: { field: 'cabin', asked: 'business', granted: 'economy', because: ['over-limit'], limit: 300 }, ...extra }) }] });
+  assert.match(replyText('book_airline_flight', booking(), { provider: 'local', byAuthorize: true }), /^Booked in economy, not business: the fare is over the policy's limit\. PGA214/);
   assert.ok(!/\$\d/.test(replyText('book_airline_flight', booking(), { provider: 'local', byAuthorize: true })));
   assert.match(replyText('book_airline_flight', booking(), { provider: 'local' }), /^Booked in economy, not business: the fare is over the \$300 limit\./, 'the lab\'s own rule keeps its own figure');
 });

@@ -34,6 +34,7 @@ import { cleanFree } from './credentials.js';
 import { A2A_REQUIRED, AUTHORIZE_KEYS, DEFAULT_AGENT_SCOPE, FULL_REQUIRED, GATEWAY_KEYS, isPlaceholder } from './settings.js';
 import { AUTHORIZE_SOURCE, CODES, POLICY_NAME, REASON_WORDS, trustedAnswer } from './authorize.js';
 import { CALL_UNLISTED, GROUP_GATED_TOOLS, PUBLIC_TOOLS, providerSettingOf, toolPackOf, toolScopeOf } from './provider.js';
+import { AIRLINE } from './brand/airlineBrand.js';
 
 export const TIMEOUT_MS = 8_000;
 export const MAX_BODY_BYTES = 64 * 1024;
@@ -816,7 +817,7 @@ export function createReal({ config = { problem: 'not configured' }, missing = F
         if (uc.id === 'UC21') {
           const g = dClaims?.groups;
           const has = Array.isArray(g) || typeof g === 'string';
-          const tier = toolPackOf(tool) === 'airline' ? config.toolsTierGroupAirline : config.toolsTierGroup;
+          const tier = toolPackOf(tool) === AIRLINE.vertical ? config.toolsTierGroupAirline : config.toolsTierGroup;
           // The groups claim is UNVERIFIED in a real exchanged token: when it is absent the tool server could not tell the tier at all, which is not the same as "not in the group".
           // The run says which it was (`groupsClaim`), and the decision card words it so.
           const whose = L.lab ? `Lab policy (${L.where}), not PingOne Authorize` : `The tool server's own policy (${L.where})`;
@@ -1196,11 +1197,14 @@ export function bookingOf(sit, payload, hold = null) {
     booked: payload?.status === 'booked' && CABINS.includes(payload.cabin_booked) ? payload.cabin_booked : null,
   };
 }
+// A flight id of the lab's own tool server: exactly what the brand file's flightNumber() can return, the prefix and 1 to 9999 with no leading zero (PGA214,
+// PGA7, PGA1234); it was LK 214 before 2026-12-05.
+const isFlightId = (f) => typeof f === 'string' && f.startsWith(AIRLINE.flightPrefix) && /^[1-9]\d{0,3}$/.test(f.slice(AIRLINE.flightPrefix.length));
 // The booking reply, from the answer's own checked fields only; null when the answer does not look like a booking (the generic text then speaks). Never a fare or price.
 function bookingReply(result, { approved = false, byAuthorize = false } = {}) {
   const p = toolPayload(result);
   if (!p || typeof p !== 'object' || Array.isArray(p) || p.lab_invented !== true || p.status !== 'booked') return null;
-  if (!(typeof p.flight === 'string' && /^[A-Z]{2} \d{3}$/.test(p.flight) && typeof p.from === 'string' && /^[A-Z]{3}$/.test(p.from) && typeof p.to === 'string' && /^[A-Z]{3}$/.test(p.to)
+  if (!(isFlightId(p.flight) && typeof p.from === 'string' && /^[A-Z]{3}$/.test(p.from) && typeof p.to === 'string' && /^[A-Z]{3}$/.test(p.to)
     && typeof p.confirmation === 'string' && /^LKR-[0-9A-F]{6}$/.test(p.confirmation) && CABINS.includes(p.cabin_booked))) return null;
   const where = `${p.flight} from ${p.from} to ${p.to}, confirmation ${p.confirmation}${LAB_DATA_NOTE}.`;
   if (Object.hasOwn(p, 'constrained')) {

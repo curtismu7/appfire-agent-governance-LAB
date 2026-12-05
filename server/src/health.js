@@ -5,9 +5,10 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { allPassed, runChecks as defaultChecks } from './doctor.js';
+import { TITLE } from './data.js';
 
 const { version } = JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '../package.json'), 'utf8'));
-export const DEMO = { id: 'aeroguard-agent-governance-lab', name: 'AeroGuard Agent Governance Demo Lab', version };
+export const DEMO = { id: 'aeroguard-agent-governance-lab', name: TITLE, version };
 
 export function createHealth({ runChecks = defaultChecks, now = () => new Date(), intervalMs = 60_000, runtime = () => 'offline' } = {}) {
   let last = { state: 'unknown', at: null };

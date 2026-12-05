@@ -43,7 +43,7 @@ test('the price alone constrains: because is over-limit, and the reason names bo
   assert.match(r.reason, /\$780 is over the \$400 limit and not over \$1,500/); assert.match(r.reason, /business is narrowed to economy/);
 });
 
-test('both gates trip: because lists both, in that order (LK 800, international, $1,100)', () => {
+test('both gates trip: because lists both, in that order (PGA800, international, $1,100)', () => {
   const r = at(1100, { international: true });
   assert.equal(r.decision, 'CONSTRAINED');
   assert.deepEqual(r.constrain.because, ['international', 'over-limit']);

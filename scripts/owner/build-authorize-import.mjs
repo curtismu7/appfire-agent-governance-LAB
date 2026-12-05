@@ -583,10 +583,10 @@ export const CODE_TABLE = [
 // The catch-all code is NOT an outcome. It comes next to the specific code on every permit that passes the gate; the lab decides only from CODE_TABLE's codes.
 export const CATCH_ALL_ROW = [UNMATCHED_CODE, 'no outcome (catch-all)', 'ignored next to a specific code; alone it means no decision, never a permit'];
 
-// README flights table: | LK 109 | ORD to DEN | $150 | no | ...
+// README flights table: | PGA109 | ORD to DEN | $150 | no | ... (the label only; the flight id is not part of any Authorize object)
 export function readmeFlights(readmeText) {
   const rows = [];
-  for (const m of readmeText.matchAll(/^\|\s*(LK \d+)\s*\|\s*([^|]+?)\s*\|\s*\$([\d,]+)\s*\|\s*(yes|no)\s*\|/gm)) rows.push({ flight: m[1], route: m[2], fare: Number(m[3].replace(/,/g, '')), international: m[4] === 'yes' });
+  for (const m of readmeText.matchAll(/^\|\s*([A-Z]{2,3} ?\d+)\s*\|\s*([^|]+?)\s*\|\s*\$([\d,]+)\s*\|\s*(yes|no)\s*\|/gm)) rows.push({ flight: m[1], route: m[2], fare: Number(m[3].replace(/,/g, '')), international: m[4] === 'yes' });
   return rows;
 }
 

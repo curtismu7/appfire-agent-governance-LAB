@@ -85,7 +85,7 @@ test('every flow use case in every full vertical keeps the AI-DEMO2 shape', () =
     const skips = r.hops.slice(firstSkip).map((h) => h.kind);
     // hitl-receipt is skipped only in an airline run that books (UC48 CONSTRAINED: nobody is asked); in every other run it is drawn as the hold it is
     assert.deepEqual(skips, [...SKIP_ORDER.slice(0, 1), 'hitl-receipt', ...SKIP_ORDER.slice(1)].filter((s) => skips.includes(s)), `${at}: skip order`);
-    if (skips.includes('hitl-receipt')) assert.ok(vertical === 'airline' && uc.id === 'UC48' && !k.includes('hitl-receipt'), `${at}: only an airline UC48 that booked skips hitl-receipt`);
+    if (skips.includes('hitl-receipt')) assert.ok(vertical === 'airlines' && uc.id === 'UC48' && !k.includes('hitl-receipt'), `${at}: only an airline UC48 that booked skips hitl-receipt`);
     for (const s of SKIP_ORDER) assert.notEqual(k.includes(s), skips.includes(s), `${at}: ${s} is either run or listed as skipped`);
     for (const h of r.hops.slice(firstSkip)) { assert.deepEqual(h.request, {}); assert.ok(h.note && /^No /.test(h.note), `${at}: ${h.kind} says why`); assert.equal(h.fact, 'not in this path'); }
     // A reply only on a finished run, built from the tool result or the run's own narration: never a bare "Done".
@@ -97,7 +97,7 @@ test('every flow use case in every full vertical keeps the AI-DEMO2 shape', () =
       assert.doesNotMatch(text, /^Done[.!]?$/, at); // never a bare "Done": a write says what was done ("Done: $150 moved ...")
       assert.ok(text.length > 20, at);
       // The airline pack answers the explanation use case in its own words (byUseCase, review fix): a sentence that claims no tool ran, so it is checked against the data.
-      const own = r.vertical === 'airline' ? ucReplyFor({ cast: VERTICALS.airline, vertical: 'airline', persona: r.persona, uc: r.useCase.id }) : null;
+      const own = r.vertical === 'airlines' ? ucReplyFor({ cast: VERTICALS.airlines, vertical: 'airlines', persona: r.persona, uc: r.useCase.id }) : null;
       if (td < 0 && own) assert.equal(text, own, `${at}: ${text}`);
       else if (td < 0) assert.ok(text.startsWith('No tool was called.') && text.includes(r.outcome), `${at}: ${text}`);
       else {

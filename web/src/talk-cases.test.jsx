@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import TalkTrack from "./components/TalkTrack";
 import { DEMO_CASES, casesFor } from "./demoCases";
-import { DEMO_GUIDE } from "./demoGuide";
+import { DEMO_GUIDE, guideStep } from "./demoGuide";
+import { VERTICALS } from "../../server/src/cast.js";
+import { buildStory } from "../../server/src/story.js";
 
 const talk = [{ id: "s5", title: "Step 5 · A low-risk read is allowed automatically", step: "allow", say: "Run a read.", run: [{ uc: "UC1", label: "Run a read" }] }];
 const prompts = DEMO_CASES.filter((c) => c.uc).map((c) => ({ uc: c.uc, text: `type for ${c.id}` }));
@@ -91,5 +93,36 @@ describe("the Talk track's eight cases", () => {
     fireEvent.click(screen.getByTestId("case-link-guide"));
     expect(onLink).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+// Review of #93 (2026-12-05): a case's talking point carried a raw {{castBrand}}, and the case list renders its words as they are. Every pack's Talk track, with
+// each case opened in turn, and every walkthrough step filled for every pack (the Demo guide, Presenter agenda and case requirement read guideStep) shows no token.
+describe("no {{token}} reaches the page in any pack", () => {
+  beforeEach(() => { vi.restoreAllMocks(); vi.spyOn(window, "open").mockReturnValue(null); });
+  const packs = Object.keys(VERTICALS);
+  test("five packs are checked", () => expect(packs).toHaveLength(5));
+
+  test.each(packs)("%s: the Talk track and every case it lists", (v) => {
+    const packCast = VERTICALS[v];
+    const story = buildStory(packCast, v);
+    const cases = casesFor(packCast);
+    const { unmount } = render(<TalkTrack talk={story.talkTrack} cases={cases} cast={packCast} prompts={prompts} onClose={() => {}} />);
+    const dialog = () => screen.getByTestId("talk-track-dialog").textContent;
+    expect(dialog()).not.toContain("{{");
+    for (const c of cases || []) {
+      fireEvent.click(screen.getByTestId(`case-pick-${c.id}`));
+      expect(screen.getByTestId("case-detail").dataset.case).toBe(c.id);
+      expect(dialog(), `${v}/${c.id}`).not.toContain("{{");
+    }
+    unmount();
+  });
+
+  test("the case words themselves hold no token (they are rendered unfilled)", () => {
+    for (const c of DEMO_CASES) expect(JSON.stringify([c.title, c.explain, c.show, c.say, c.links]), c.id).not.toContain("{{");
+  });
+
+  test.each(packs)("%s: every walkthrough step, filled, with and without the pack's prompts", (v) => {
+    for (const ps of [prompts, []]) for (const g of DEMO_GUIDE) expect(JSON.stringify(guideStep(g, { cast: VERTICALS[v], prompts: ps })), `${v}/${g.id}`).not.toContain("{{");
   });
 });

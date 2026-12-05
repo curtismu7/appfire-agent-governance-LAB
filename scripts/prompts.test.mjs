@@ -11,7 +11,7 @@ import { runUseCase } from '../server/src/flow.js';
 import { loadCast } from '../server/src/cast.js';
 
 const EXPECT = {
-  airline: {
+  airlines: {
     'show my upcoming trips': 'UC1', 'what is the status of my flight to Denver': 'UC33', 'book a business seat to Denver for $380': 'UC7',
     'book a business seat to Toronto for $380': 'UC8', 'book a business seat to Paris for $2400': 'UC6',
     'check my sensitive passenger record for group entitlement': 'UC9', 'check my sensitive passenger record for tier access': 'UC21',
@@ -69,7 +69,7 @@ test('every prompt text, through the chat matcher, selects exactly its declared 
   for (const [vertical, want] of Object.entries(EXPECT)) {
     const list = promptsFor(vertical); // what GET /api/prompts serves and the chat matches against
     for (const p of list) {
-      const m = matchPrompt(p.text, list, { strictNumbers: vertical === 'airline' });
+      const m = matchPrompt(p.text, list, { strictNumbers: vertical === 'airlines' });
       assert.ok(m, `${vertical} "${p.text}" matches a prompt`);
       assert.equal(m.how, 'exact', `${vertical} "${p.text}"`);
       assert.equal(m.uc, want[p.text], `${vertical} "${p.text}" selects ${want[p.text]}`);
@@ -105,7 +105,7 @@ test('software: the natural variants of the allowed and the refused third-party 
 });
 
 test('airline: the prompts are unique, 8 to 160 characters, never a banking text, carry no use case id, and the booking prompts carry their number', () => {
-  const list = promptsFor('airline');
+  const list = promptsFor('airlines');
   const texts = list.map((p) => p.text);
   assert.equal(new Set(texts).size, texts.length); assert.equal(list.length, 19);
   const banking = new Set(promptsFor('banking').map((p) => p.text));
@@ -117,7 +117,7 @@ test('airline: the prompts are unique, 8 to 160 characters, never a banking text
 });
 
 test('airline: a close variant of a booking prompt never ties another, and a typed number that is not the staged one matches nothing (the staged fare decides)', () => {
-  const list = promptsFor('airline');
+  const list = promptsFor('airlines');
   const strict = (t) => matchPrompt(t, list, { strictNumbers: true })?.uc ?? null;
   assert.equal(strict('book a business seat to Denver for $380'), 'UC7');
   assert.equal(strict('please book a business seat to Denver for $380'), null, 'a prompt that carries a number runs only when typed exactly');

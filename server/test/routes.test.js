@@ -76,7 +76,7 @@ test('every shown prompt runs here or hands off; either way, in its vertical the
   }
 });
 
-// Software (the AeroGuard Work Suite) and airline (AeroGuard Air) list the 14 core use cases banking lists, in the same order, and five extras after them (lab-written, named here on
+// Software (the Work Suite) and airlines (the default airline) list the 14 core use cases banking lists, in the same order, and five extras after them (lab-written, named here on
 // purpose so a new extra needs a decision): an allowed and a refused third-party tool call, another person's private project, a forged approval and a
 // lower human-approval rung. The other verticals list exactly the 14.
 const SOFTWARE_EXTRAS = ['UC30', 'UC31', 'UC10', 'UC27', 'UC22'];
@@ -88,10 +88,10 @@ test('every full vertical lists the same 14 core use cases as banking in the sam
   for (const v of ['healthcare', 'retail']) assert.deepEqual(ucs(v), core, v);
   assert.deepEqual(ucs('software').slice(0, 14), core, 'software starts with the 14 core use cases in banking order');
   assert.deepEqual(ucs('software').slice(14), SOFTWARE_EXTRAS, 'software extras, named');
-  assert.deepEqual(ucs('airline').slice(0, 14), core, 'airline starts with the 14 core use cases in banking order');
-  assert.deepEqual(ucs('airline').slice(14), SOFTWARE_EXTRAS, 'airline extras, named: UC30, UC31, UC10, UC27, UC22');
-  assert.equal(new Set(ucs('software')).size, 19, 'one prompt per use case'); assert.equal(new Set(ucs('airline')).size, 19, 'one prompt per use case');
-  for (const v of ['healthcare', 'retail', 'software', 'airline']) {
+  assert.deepEqual(ucs('airlines').slice(0, 14), core, 'airline starts with the 14 core use cases in banking order');
+  assert.deepEqual(ucs('airlines').slice(14), SOFTWARE_EXTRAS, 'airline extras, named: UC30, UC31, UC10, UC27, UC22');
+  assert.equal(new Set(ucs('software')).size, 19, 'one prompt per use case'); assert.equal(new Set(ucs('airlines')).size, 19, 'one prompt per use case');
+  for (const v of ['healthcare', 'retail', 'software', 'airlines']) {
     const bank = new Set(PROMPTS.verticals.banking.map((e) => e.text));
     assert.ok(PROMPTS.verticals[v].filter((e) => bank.has(e.text)).length === 0, `${v} is not the banking text`);
   }
@@ -111,9 +111,9 @@ test('software prompts use work-management words only: no banking vocabulary, no
 
 test('airline prompts use airline words only: no banking vocabulary, no use case id, a dollar amount only on the three booking prompts and the claimed approval', () => {
   const banking = /\b(balance|transfer|checking|savings|mortgage|bank(ing)?|deposit|portfolio|branch(es)?|fee waiver|credit)\b|\bUC\d/i;
-  for (const e of PROMPTS.verticals.airline) { assert.ok(!banking.test(e.text), e.uc); assert.ok(e.text.length >= 8 && e.text.length <= 160, e.uc); }
-  assert.deepEqual(PROMPTS.verticals.airline.filter((e) => e.text.includes('$')).map((e) => e.uc), ['UC7', 'UC8', 'UC6', 'UC27']);
-  assert.ok(!PROMPTS.verticals.airline.some((e) => e.uc === 'UC48'), 'UC48 has no typed prompt: its route stays Hand off');
+  for (const e of PROMPTS.verticals.airlines) { assert.ok(!banking.test(e.text), e.uc); assert.ok(e.text.length >= 8 && e.text.length <= 160, e.uc); }
+  assert.deepEqual(PROMPTS.verticals.airlines.filter((e) => e.text.includes('$')).map((e) => e.uc), ['UC7', 'UC8', 'UC6', 'UC27']);
+  assert.ok(!PROMPTS.verticals.airlines.some((e) => e.uc === 'UC48'), 'UC48 has no typed prompt: its route stays Hand off');
   assert.equal(routeOf('UC48').route, 'Hand off');
 });
 

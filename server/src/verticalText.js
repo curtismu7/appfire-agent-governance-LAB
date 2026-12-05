@@ -5,9 +5,9 @@
 // The expected outcome, the track, the tool role and every number stay the catalog's: only words move (the one exception is OUTCOME_OVERRIDES below). Chat chip text is not here: it comes from the
 // pack's own What to type list (data/prompts.json), see `localize` in routes.js.
 export const VERTICAL_TEXT = {
-  // The airline pack (AeroGuard Air for display; the technical ids keep the larkspur-air name), the lab's default. The six that carry the story (UC7, UC8, UC6, UC27, UC22, UC48) are the lab's own
+  // The airline pack (named by brand/airlineBrand.js), the lab's default. The six that carry the story (UC7, UC8, UC6, UC27, UC22, UC48) are the lab's own
   // words for the lab's own fare rule, none is a product claim; UC48's solution sentence says so because the catalog's own says the product HOLDS that booking.
-  airline: {
+  airlines: {
     UC33: {
       title: 'Flight status',
       buyerStory: "Delegated-access proof can't be special-cased per tool: every kind of trip data the agent touches needs the same chain of custody, not just the everyday trip lookup.",
@@ -111,4 +111,4 @@ export const VERTICAL_TEXT = {
 // The airline pack's expected outcomes that are NOT the catalog's label (the catalog has no CONSTRAINED use case, and its UC7, UC8, UC6 and UC48 labels
 // describe the banking thresholds). Applied by `localize` in routes.js: the use case then carries labelSource 'lab' so the page says "the lab's label".
 // Everything else the engine decides on stays the catalog's.
-export const OUTCOME_OVERRIDES = { airline: { UC7: 'PERMIT', UC8: 'CONSTRAINED', UC6: 'HITL_REQUIRED', UC48: 'CONSTRAINED' } };
+export const OUTCOME_OVERRIDES = { airlines: { UC7: 'PERMIT', UC8: 'CONSTRAINED', UC6: 'HITL_REQUIRED', UC48: 'CONSTRAINED' } };

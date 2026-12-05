@@ -14,6 +14,7 @@
 //             approves a booking change on the traveller's own phone. They are dedicated fields, NOT `args`: `args` would run the gateway edge policy
 //             and turn a read into a write.
 //   chain     a lab-derived chain for use cases whose catalog evidence chain is empty
+import { flightNumber } from './brand/airlineBrand.js';
 export const SITUATIONS = {
   UC6: { amount: 2500 },
   UC7: { amount: 600 },
@@ -53,14 +54,14 @@ export const SITUATIONS = {
 // the lab asks for. `international` is the flag the fare rule reads.
 const trip = (flight, to, city, day) => ({ flight, from: 'ORD', to, city, day, cabin: 'business' });
 export const SITUATION_OVERRIDES = {
-  airline: {
-    UC7: { amount: 380, trip: trip('LK 214', 'DEN', 'Denver', 'Friday') },
-    UC8: { amount: 380, international: true, trip: trip('LK 322', 'YYZ', 'Toronto', 'Friday') },
-    UC48: { amount: 780, trip: trip('LK 560', 'BOS', 'Boston', 'December 4') },
-    UC6: { amount: 2400, international: true, trip: trip('LK 704', 'CDG', 'Paris', 'November 28') },
-    UC27: { amount: 2400, international: true, forgedApproval: true, trip: trip('LK 704', 'CDG', 'Paris', 'November 28') },
-    UC22: { amount: 150, phoneApproval: true, trip: trip('LK 109', 'DEN', 'Denver', 'Friday') },
-    UC14b: { trip: trip('LK 330', 'SFO', 'San Francisco', 'Friday') }, // amount 400 comes from the shared situation: exactly the first limit, flight LK 330
+  airlines: {
+    UC7: { amount: 380, trip: trip(flightNumber(214), 'DEN', 'Denver', 'Friday') },
+    UC8: { amount: 380, international: true, trip: trip(flightNumber(322), 'YYZ', 'Toronto', 'Friday') },
+    UC48: { amount: 780, trip: trip(flightNumber(560), 'BOS', 'Boston', 'December 4') },
+    UC6: { amount: 2400, international: true, trip: trip(flightNumber(704), 'CDG', 'Paris', 'November 28') },
+    UC27: { amount: 2400, international: true, forgedApproval: true, trip: trip(flightNumber(704), 'CDG', 'Paris', 'November 28') },
+    UC22: { amount: 150, phoneApproval: true, trip: trip(flightNumber(109), 'DEN', 'Denver', 'Friday') },
+    UC14b: { trip: trip(flightNumber(330), 'SFO', 'San Francisco', 'Friday') }, // amount 400 comes from the shared situation: exactly the first limit, flight 330
   },
   software: {
     UC30: { args: { repo: 'platform' } },

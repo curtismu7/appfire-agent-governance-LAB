@@ -1,10 +1,12 @@
-// The eight cases of the AeroGuard Air demo, in the order they are shown (the same eight as the demo video). The Talk track lists them on the left; a click shows
+// The eight cases of the airline demo, in the order they are shown (the same eight as the demo video). The Talk track lists them on the left; a click shows
 // what the session agenda asks for (the requirement, read from the walkthrough step the case belongs to, so there is one source), the words to type, what the page
 // will show, the talking points and the links into the lab. Airline pack only: the other packs keep the plain talk track.
 // A case runs one of three ways: `uc` (a chat run, the same handler as the Demo guide's Run button), `compare` (the Compare page at that pair) or `history` (the Run
 // history page). No use case id is ever shown: the title is the name, `uc` stays in data and test ids.
 // `link.kind`: agenda (Presenter mode at the case's walkthrough step), guide (the Demo guide), runs (Run history), compare (Compare at `preset`).
 // Who decided is said as the page says it on every run: PingOne Authorize only when its settings are set and the Decision card names it, otherwise the lab's own rule.
+import { AIRLINE } from "./brand/airlineBrand.js";
+
 export const DEMO_CASES = [
   {
     id: "booked-as-asked", title: "Booked as asked", stepId: "allow", uc: "UC7",
@@ -22,7 +24,7 @@ export const DEMO_CASES = [
     show: "The Decision card says CONSTRAINED and shows what was asked for and what was booked (business asked, economy booked). Step two of five.",
     say: [
       "An international trip is never refused here, it is narrowed: the policy permits it with a limit, and the answer says exactly what changed.",
-      "Open the seat row: business asked, economy booked. The limit is the lab's own, AeroGuard Air would set the real one in policy.",
+      "Open the seat row: business asked, economy booked. The limit is the lab's own, " + AIRLINE.name + " would set the real one in policy.",
     ],
     links: [{ kind: "agenda", label: "Agenda step 6: denied, constrained or approved" }, { kind: "compare", preset: "ask-refuse", label: "Compare two runs" }],
   },

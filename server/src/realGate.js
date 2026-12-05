@@ -10,6 +10,7 @@
 // to this lab's token is UNVERIFIED: the gateway's own tools/list is checked at run time, and a tool it does not list is never called (the run
 // ends REAL_NOT_LISTED and says so). TOOL_NEEDS holds the reason for a tool that needs a service this lab cannot
 // reach (none today).
+import { flightNumber } from './brand/airlineBrand.js';
 import { isFlow, chainOf } from './flow.js';
 import { toolFor } from './cast.js';
 import { LOCAL_TOOLS, PACK_OF_TOOL_SERVER, TOOL_PACK } from './provider.js';
@@ -127,11 +128,11 @@ export function toolArgs(tool, { vertical, accounts = [], amount, args, trip }) 
     // The airline pack's tool server (design-airline-real.md 3.2). Every value is a string or number this table or a situation fixed, never visitor text.
     // The booking never carries a fare, amount, price or international flag: the tool server owns them.
     case 'get_airline_bookings': return { limit: 5 };
-    case 'get_flight_status': return { flight: typeof trip?.flight === 'string' ? trip.flight : 'LK 214' };
-    case 'book_airline_flight': return { flight: typeof trip?.flight === 'string' ? trip.flight : 'LK 214', cabin: typeof trip?.cabin === 'string' ? trip.cabin : 'business' };
+    case 'get_flight_status': return { flight: typeof trip?.flight === 'string' ? trip.flight : flightNumber(214) };
+    case 'book_airline_flight': return { flight: typeof trip?.flight === 'string' ? trip.flight : flightNumber(214), cabin: typeof trip?.cabin === 'string' ? trip.cabin : 'business' };
     case 'sensitive_passenger_record': return {};
     case 'list_airports': return { limit: 5 };
-    case 'request_change_fee_waiver': return { flight: 'LK 214', reason: 'Lab request: waive the change fee' };
+    case 'request_change_fee_waiver': return { flight: flightNumber(214), reason: 'Lab request: waive the change fee' };
     default: return {};
   }
 }

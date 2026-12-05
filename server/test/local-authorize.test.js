@@ -118,17 +118,17 @@ test('the child\'s copy of the nine answers equals the parent\'s (outcome, becau
 // ---------------------------------------------------------------------------------------------------------------- the booking decision (B.5), the whole F table
 const ROWS = [
   // [label, flight, cabin, expected code, status, audit decision, cabin booked, because]
-  ['P01 Denver', 'LK 214', 'business', 'airline-permit-as-asked', 200, 'PERMIT', 'business', null],
-  ['P02 Toronto', 'LK 322', 'business', 'airline-economy-intl', 200, 'CONSTRAINED', 'economy', ['international']],
-  ['P03 Boston', 'LK 560', 'business', 'airline-economy-over-limit', 200, 'CONSTRAINED', 'economy', ['over-limit']],
-  ['P04 Paris', 'LK 704', 'business', 'airline-approval-required', 428, 'HITL_REQUIRED', null, null],
-  ['P05 edge 400', 'LK 330', 'business', 'airline-permit-as-asked', 200, 'PERMIT', 'business', null],
-  ['P06 edge 401', 'LK 331', 'business', 'airline-economy-over-limit', 200, 'CONSTRAINED', 'economy', ['over-limit']],
-  ['P07 edge 1500', 'LK 650', 'business', 'airline-economy-over-limit', 200, 'CONSTRAINED', 'economy', ['over-limit']],
-  ['P08 edge 1501', 'LK 651', 'business', 'airline-approval-required', 428, 'HITL_REQUIRED', null, null],
-  ['P09 both', 'LK 800', 'business', 'airline-economy-intl-over-limit', 200, 'CONSTRAINED', 'economy', ['international', 'over-limit']],
-  ['P10 economy intl', 'LK 322', 'economy', 'airline-permit-as-asked', 200, 'PERMIT', 'economy', null],
-  ['P11 economy over the hold', 'LK 651', 'economy', 'airline-approval-required', 428, 'HITL_REQUIRED', null, null],
+  ['P01 Denver', 'PGA214', 'business', 'airline-permit-as-asked', 200, 'PERMIT', 'business', null],
+  ['P02 Toronto', 'PGA322', 'business', 'airline-economy-intl', 200, 'CONSTRAINED', 'economy', ['international']],
+  ['P03 Boston', 'PGA560', 'business', 'airline-economy-over-limit', 200, 'CONSTRAINED', 'economy', ['over-limit']],
+  ['P04 Paris', 'PGA704', 'business', 'airline-approval-required', 428, 'HITL_REQUIRED', null, null],
+  ['P05 edge 400', 'PGA330', 'business', 'airline-permit-as-asked', 200, 'PERMIT', 'business', null],
+  ['P06 edge 401', 'PGA331', 'business', 'airline-economy-over-limit', 200, 'CONSTRAINED', 'economy', ['over-limit']],
+  ['P07 edge 1500', 'PGA650', 'business', 'airline-economy-over-limit', 200, 'CONSTRAINED', 'economy', ['over-limit']],
+  ['P08 edge 1501', 'PGA651', 'business', 'airline-approval-required', 428, 'HITL_REQUIRED', null, null],
+  ['P09 both', 'PGA800', 'business', 'airline-economy-intl-over-limit', 200, 'CONSTRAINED', 'economy', ['international', 'over-limit']],
+  ['P10 economy intl', 'PGA322', 'economy', 'airline-permit-as-asked', 200, 'PERMIT', 'economy', null],
+  ['P11 economy over the hold', 'PGA651', 'economy', 'airline-approval-required', 428, 'HITL_REQUIRED', null, null],
 ];
 
 test('every positive row of the F table: the seven parameters sent, the answer applied, the audit header says pingone-authorize with the code as the rule, constrained.rule is the code', async () => {
@@ -159,9 +159,9 @@ const country = (code) => ({ ORD: 'US', MDW: 'US', DEN: 'US', SFO: 'US', SEA: 'U
 test('the narrowing carries the lab\'s own limit for display; a narrowing needs a business ask (an economy ask answered "narrow" is a no decision); the code, never the payload, names the reasons', async () => {
   reset();
   parent.answer = (m) => ({ outcome: 'narrow', code: 'airline-economy-intl', reason: null, correlationId: null, elapsedMs: null });
-  const bad = await book({ flight: 'LK 214', cabin: 'economy' });
+  const bad = await book({ flight: 'PGA214', cabin: 'economy' });
   assert.equal(bad.status, 503); assert.equal(bad.json.reason, 'unrecognised'); assert.equal(bad.result, null);
-  const ok = await book({ flight: 'LK 214', cabin: 'business' });
+  const ok = await book({ flight: 'PGA214', cabin: 'business' });
   assert.equal(ok.status, 200); assert.deepEqual(ok.result.constrained.because, ['international'], 'the code names it, whatever the flight is'); assert.equal(ok.result.constrained.limit, 400); assert.equal(ok.result.constrained.rule, 'lab-fare-constrained');
   assert.equal(auditOf(ok).rule, 'airline-economy-intl');
 });
@@ -169,11 +169,11 @@ test('the narrowing carries the lab\'s own limit for display; a narrowing needs 
 test('second factor and refusal are mapped (the v1 inputs never produce them): 428 step_up_required and 403 access_denied, with the audit header and nothing run', async () => {
   reset();
   parent.answer = (m) => parentResult(m.params, 'second-factor');
-  const s = await book({ flight: 'LK 214', cabin: 'business' });
+  const s = await book({ flight: 'PGA214', cabin: 'business' });
   assert.equal(s.status, 428); assert.equal(s.json.error, 'step_up_required'); assert.equal(s.json.reason, 'airline-second-factor-required'); assert.equal(s.result, null);
   assert.deepEqual([auditOf(s).decision, auditOf(s).source, auditOf(s).rule], ['STEP_UP', 'pingone-authorize', 'airline-second-factor-required']);
   parent.answer = (m) => parentResult(m.params, 'deny');
-  const d = await book({ flight: 'LK 214', cabin: 'business' });
+  const d = await book({ flight: 'PGA214', cabin: 'business' });
   assert.equal(d.status, 403); assert.equal(d.json.error, 'access_denied'); assert.equal(d.json.reason, 'airline-booking-refused'); assert.ok(!d.text.includes('confirmation'));
   assert.deepEqual([auditOf(d).decision, auditOf(d).source, auditOf(d).rule], ['DENY', 'pingone-authorize', 'airline-booking-refused']);
 });
@@ -182,12 +182,12 @@ test('the fare is never the caller\'s: fare, amount, price and the rest are -326
   reset();
   const tok = BOOK(); const session = await rig.open(tok);
   for (const field of ['fare', 'amount', 'price', 'international', 'AirFare', 'AirApproval']) {
-    const r = await book({ flight: 'LK 704', cabin: 'business', [field]: 1 }, { tok, session });
+    const r = await book({ flight: 'PGA704', cabin: 'business', [field]: 1 }, { tok, session });
     assert.equal(r.json.error.code, -32602, field);
   }
   assert.equal(asks().length, 0, 'a refused argument never asks Authorize');
-  const ok = await book({ flight: 'LK 214', cabin: 'business' }, { tok, session });
-  assert.equal(ok.result.fare_judged, FLIGHTS['LK 214'].fare); assert.equal(asks()[0].params.AirFare, '380');
+  const ok = await book({ flight: 'PGA214', cabin: 'business' }, { tok, session });
+  assert.equal(ok.result.fare_judged, FLIGHTS['PGA214'].fare); assert.equal(asks()[0].params.AirFare, '380');
 });
 
 // ---------------------------------------------------------------------------------------------------------------- NO SILENT PERMIT
@@ -199,7 +199,7 @@ test('NO SILENT PERMIT: for every answer that is not a decision the booking tool
     reset();
     const before = rig.local.hitl.size();
     parent.answer = (m) => parentResult(m.params, mode);
-    const r = await book({ flight: 'LK 214', cabin: 'business' }, { tok, session });
+    const r = await book({ flight: 'PGA214', cabin: 'business' }, { tok, session });
     assert.equal(r.status, 503, mode); assert.equal(r.json.error, 'authorize_no_decision', mode); assert.equal(r.json.message, 'PingOne Authorize gave no decision.');
     assert.ok(Object.hasOwn(REASON_WORDS, r.json.reason), `${mode}: ${r.json.reason}`); assert.equal(r.json.by, 'tool server'); assert.deepEqual(Object.keys(r.json).sort(), ['by', 'error', 'message', 'reason']);
     assert.equal(r.result, null, `${mode}: nothing ran`); assert.ok(!r.text.includes('confirmation') && !r.text.includes('cabin_booked'), mode);
@@ -208,12 +208,12 @@ test('NO SILENT PERMIT: for every answer that is not a decision the booking tool
   }
   // the same $380 domestic booking the lab's own rule would permit is a 503 when Authorize is silent or hung
   reset(); parent.answer = () => null;
-  const hung = await book({ flight: 'LK 214', cabin: 'business' }, { tok, session });
+  const hung = await book({ flight: 'PGA214', cabin: 'business' }, { tok, session });
   assert.equal(hung.status, 503); assert.equal(hung.json.reason, 'timeout'); assert.equal(hung.result, null);
   // and a parent that sends rubbish
   for (const junk of [{ outcome: 'permit' }, { outcome: 'permit', code: 'lab-no-restriction', reason: null, correlationId: null, elapsedMs: null }, { outcome: 'permit', code: 'airline-permit-as-asked', reason: null, correlationId: null, elapsedMs: null, extra: true }]) {
     reset(); parent.answer = () => junk;
-    const r = await book({ flight: 'LK 214', cabin: 'business' }, { tok, session });
+    const r = await book({ flight: 'PGA214', cabin: 'business' }, { tok, session });
     assert.equal(r.status, 503); assert.equal(r.json.reason, 'malformed'); assert.equal(r.result, null);
   }
   assert.deepEqual(findWords({ reasons: Object.values(REASON_WORDS) }), []);
@@ -223,10 +223,10 @@ test('with the Authorize branch OFF the phase B rule answers exactly as before a
   const off = await startRig();
   try {
     const tok = off.token({ scope: 'flights:book' });
-    const r = await off.call('book_airline_flight', { flight: 'LK 214', cabin: 'business' }, { tok });
+    const r = await off.call('book_airline_flight', { flight: 'PGA214', cabin: 'business' }, { tok });
     assert.equal(r.status, 200); assert.deepEqual([auditOf(r).source, auditOf(r).rule, auditOf(r).decision], ['lab-policy', 'lab-no-restriction', 'PERMIT']);
     assert.equal(auditOf(r).correlation, undefined);
-    const t = await off.call('book_airline_flight', { flight: 'LK 322', cabin: 'business' }, { tok });
+    const t = await off.call('book_airline_flight', { flight: 'PGA322', cabin: 'business' }, { tok });
     assert.deepEqual([auditOf(t).source, auditOf(t).rule], ['lab-policy', 'lab-fare-constrained']);
   } finally { await off.close(); }
 });
@@ -235,37 +235,37 @@ test('with the Authorize branch OFF the phase B rule answers exactly as before a
 test('receipts: an approved booking spends the receipt exactly once and only after Authorize answered approved; an invalid receipt over the hold is refused and Authorize saw none; a valid receipt under the hold is unspent', async () => {
   reset();
   const tok = BOOK({ sub: 'receipt-user' }); const session = await rig.open(tok);
-  const held = await book({ flight: 'LK 704', cabin: 'business' }, { tok, session });
+  const held = await book({ flight: 'PGA704', cabin: 'business' }, { tok, session });
   assert.equal(held.status, 428); const id = held.json.challengeId;
   assert.equal(asks().at(-1).params.AirApproval, 'none');
   // pending receipt: invalid -> Authorize is asked with none and says approval-required -> the lab refuses the receipt (no new hold)
-  const pend = await book({ flight: 'LK 704', cabin: 'business', _hitl_challenge_id: id }, { tok, session });
+  const pend = await book({ flight: 'PGA704', cabin: 'business', _hitl_challenge_id: id }, { tok, session });
   assert.equal(pend.status, 403); assert.equal(pend.json.error, 'hitl_receipt_rejected'); assert.equal(pend.json.reason, 'receipt_pending'); assert.equal(pend.headers['x-gw-audit-trail'], undefined);
   assert.equal(asks().at(-1).params.AirApproval, 'none', 'the fake saw none');
   await approve(id);
   // the check does not spend it: asking twice with the receipt while Authorize is silent leaves it unspent
   parent.answer = () => null; parent.delay = 0;
-  const down = await book({ flight: 'LK 704', cabin: 'business', _hitl_challenge_id: id }, { tok, session });
+  const down = await book({ flight: 'PGA704', cabin: 'business', _hitl_challenge_id: id }, { tok, session });
   assert.equal(down.status, 503); assert.equal(asks().at(-1).params.AirApproval, 'verified');
-  const digest = argsDigest({ flight: 'LK 704', cabin: 'business' });
+  const digest = argsDigest({ flight: 'PGA704', cabin: 'business' });
   assert.equal(rig.local.hitl.check(id, { sub: 'receipt-user', tool: 'book_airline_flight', argsDigest: digest }).valid, true, 'Authorize down after a valid receipt was checked leaves it unspent');
   parent.answer = (m) => parentResult(m.params);
-  const done = await book({ flight: 'LK 704', cabin: 'business', _hitl_challenge_id: id }, { tok, session });
+  const done = await book({ flight: 'PGA704', cabin: 'business', _hitl_challenge_id: id }, { tok, session });
   assert.equal(asks().at(-1).params.AirApproval, 'verified');
   assert.equal(done.status, 200); assert.equal(done.result.cabin_booked, 'business'); assert.equal(done.result.constrained, undefined, 'an approval beats a narrowing');
   assert.deepEqual([auditOf(done).decision, auditOf(done).rule, auditOf(done).source], ['PERMIT', 'airline-approved-as-asked', 'pingone-authorize']);
   assert.equal(rig.local.hitl.check(id, { sub: 'receipt-user', tool: 'book_airline_flight', argsDigest: digest }).reason, 'receipt_used', 'spent once, after the answer');
-  const again = await book({ flight: 'LK 704', cabin: 'business', _hitl_challenge_id: id }, { tok, session });
+  const again = await book({ flight: 'PGA704', cabin: 'business', _hitl_challenge_id: id }, { tok, session });
   assert.equal(again.status, 403); assert.equal(again.json.reason, 'receipt_used'); assert.equal(asks().at(-1).params.AirApproval, 'none');
   // a receipt bound to other arguments is invalid (the fake saw none)
-  const other = await book({ flight: 'LK 651', cabin: 'business', _hitl_challenge_id: id }, { tok, session });
+  const other = await book({ flight: 'PGA651', cabin: 'business', _hitl_challenge_id: id }, { tok, session });
   assert.equal(other.status, 403); assert.equal(other.json.reason, 'receipt_binding_mismatch'); assert.equal(asks().at(-1).params.AirApproval, 'none');
 });
 
 test('a valid receipt at or under the hold is checked but never spent: Authorize sees verified and answers the narrowing; the receipt stays valid', async () => {
   reset();
   const tok = BOOK({ sub: 'under-hold' }); const session = await rig.open(tok);
-  const args = { flight: 'LK 322', cabin: 'business' };
+  const args = { flight: 'PGA322', cabin: 'business' };
   const made = (await rig.hitl('', { body: { sub: 'under-hold', tool: 'book_airline_flight', argsDigest: argsDigest(args), amount: 380 } })).json;
   await approve(made.id);
   const r = await book({ ...args, _hitl_challenge_id: made.id }, { tok, session });
@@ -273,7 +273,7 @@ test('a valid receipt at or under the hold is checked but never spent: Authorize
   assert.equal(rig.local.hitl.check(made.id, { sub: 'under-hold', tool: 'book_airline_flight', argsDigest: argsDigest(args) }).valid, true, 'unspent');
   // an answer of "approved" for a call that carried no verified receipt is a no decision, and nothing is spent
   parent.answer = () => ({ outcome: 'approved', code: 'airline-approved-as-asked', reason: null, correlationId: null, elapsedMs: null });
-  const lie = await book({ flight: 'LK 704', cabin: 'business' }, { tok, session });
+  const lie = await book({ flight: 'PGA704', cabin: 'business' }, { tok, session });
   assert.equal(lie.status, 503); assert.equal(lie.json.reason, 'unrecognised');
   // and "approval required" when verified was sent
   parent.answer = () => ({ outcome: 'approval', code: 'airline-approval-required', reason: null, correlationId: null, elapsedMs: null });
@@ -285,11 +285,11 @@ test('a valid receipt at or under the hold is checked but never spent: Authorize
 test('the stamping rule: scope, group and argument refusals, an invalid receipt, every other tool and every no decision never carry pingone-authorize, and the literal sits in ONE place in server/src/local', async () => {
   reset();
   const tok = BOOK(); const session = await rig.open(tok);
-  const noScope = await rig.call('book_airline_flight', { flight: 'LK 214' }, { tok: rig.token({ scope: 'flights:read' }) });
+  const noScope = await rig.call('book_airline_flight', { flight: 'PGA214' }, { tok: rig.token({ scope: 'flights:read' }) });
   assert.equal(noScope.status, 403); assert.equal(auditOf(noScope).source, 'lab-policy');
-  const bad = await book({ flight: 'LK 999' }, { tok, session }); assert.equal(bad.json.error.code, -32602);
+  const bad = await book({ flight: 'PGA999' }, { tok, session }); assert.equal(bad.json.error.code, -32602);
   assert.equal(asks().length, 0, 'none of those asked');
-  for (const [tool, args, scope, groups] of [['get_airline_bookings', {}, 'trips:read'], ['get_flight_status', { flight: 'LK 214' }, 'flights:read'], ['list_airports', {}, null], ['request_change_fee_waiver', { flight: 'LK 214', reason: 'weather' }, 'fees:request']]) {
+  for (const [tool, args, scope, groups] of [['get_airline_bookings', {}, 'trips:read'], ['get_flight_status', { flight: 'PGA214' }, 'flights:read'], ['list_airports', {}, null], ['request_change_fee_waiver', { flight: 'PGA214', reason: 'weather' }, 'fees:request']]) {
     const t = scope ? rig.token({ scope }) : undefined;
     const r = await rig.call(tool, args, { ...(t ? { tok: t } : {}), session: await rig.open(t) });
     if (r.headers['x-gw-audit-trail']) assert.equal(auditOf(r).source, 'lab-policy', tool);
@@ -323,7 +323,7 @@ test('a REAL forked child: authorize true sends one message per booking with the
   try {
     await runChild(true, async ({ child, port, messages }) => {
       child.on('message', (m) => { if (m?.type === 'authorize') child.send({ type: 'authorize-result', id: m.id, ...parentResult(m.params) }); });
-      const r = await call(port, { flight: 'LK 322', cabin: 'business' });
+      const r = await call(port, { flight: 'PGA322', cabin: 'business' });
       assert.equal(r.status, 200); const a = JSON.parse(r.headers.get('x-gw-audit-trail'));
       assert.deepEqual([a.source, a.rule, a.decision, a.trace], ['pingone-authorize', 'airline-economy-intl', 'CONSTRAINED', '0af7651916cd43dd8448eb211c80319c']);
       const q = messages.filter((m) => m.type === 'authorize'); assert.equal(q.length, 1);
@@ -334,14 +334,14 @@ test('a REAL forked child: authorize true sends one message per booking with the
     await runChild(true, async ({ child, port, messages }) => {
       // a parent that answers with ANOTHER call's id: nothing is answered, the call times out into a 503 only after the child's wait; here we answer a wrong id then the right one
       child.on('message', (m) => { if (m?.type === 'authorize') { child.send({ type: 'authorize-result', id: m.id + 1000, ...parentResult(m.params) }); child.send({ type: 'authorize-result', id: m.id, ...noDec('endpoint') }); } });
-      const r = await call(port, { flight: 'LK 214', cabin: 'business' });
+      const r = await call(port, { flight: 'PGA214', cabin: 'business' });
       assert.equal(r.status, 503); assert.equal((await r.json()).reason, 'endpoint');
       assert.equal(messages.filter((m) => m.type === 'authorize').length, 1);
     });
     for (const flag of [false, undefined]) {
       await runChild(flag, async ({ child, port, messages }) => {
         child.send({ type: 'authorize-result', id: 1, ...parentResult(BASE_PARAMS) });      // ignored: there is no broker
-        const r = await call(port, { flight: 'LK 214', cabin: 'business' });
+        const r = await call(port, { flight: 'PGA214', cabin: 'business' });
         assert.equal(r.status, 200); assert.equal(JSON.parse(r.headers.get('x-gw-audit-trail')).source, 'lab-policy');
         assert.equal(messages.filter((m) => m.type === 'authorize').length, 0, 'authorize false never asks');
       });

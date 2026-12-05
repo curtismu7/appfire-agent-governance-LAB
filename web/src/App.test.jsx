@@ -6,6 +6,8 @@ import { forgetWorkspace } from "./workspace";
 import { DEMO_GUIDE } from "./demoGuide";
 import { BANNER_HOSTED_TEXT, BANNER_LOCAL_TEXT, catalog, INSTR, mockApi, RAW, runBody, STORY } from "./testFixtures";
 import AgentInstructions from "./components/AgentInstructions";
+import { AIRLINE } from "./brand/airlineBrand.js";
+import { LAB_TITLE } from "./labTitle.js";
 
 let api;
 const boot = async (state) => {
@@ -65,7 +67,7 @@ describe("header, banner and side nav", () => {
 
   test("header: app name, workspace id, theme picker, Reset, Presenter; the Mock | Real control (owner 2026-11-29) and no mode chip text", async () => {
     await boot();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("AeroGuard Agent Governance Demo Lab");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(LAB_TITLE);
     expect(screen.getByTestId("mode-select")).toBeTruthy();
     expect(screen.queryByTestId("real-hosted-note")).toBeNull();
     expect(screen.getByTestId("mode").textContent).toBe(""); // the hidden marker holds the mode as data, no words
@@ -155,7 +157,7 @@ describe("run view", () => {
     await u.selectOptions(screen.getByTestId("persona"), "premium");
     await runIt(u);
     const post = api.calls.find((c) => c.method === "POST" && c.path === "/api/run/UC1");
-    expect(post.body).toEqual({ vertical: "airline", persona: "premium", stream: true });
+    expect(post.body).toEqual({ vertical: "airlines", persona: "premium", stream: true });
     expect(post.headers.traceparent).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/);
     expect(screen.getByTestId("outcome").textContent).toBe("PERMIT");
     expect(screen.getByTestId("matches").textContent).toBe("matches the catalog label");
@@ -458,7 +460,7 @@ describe("theme, presenter, reset", () => {
     expect(screen.getByTestId("banner").textContent).toBe(BANNER_LOCAL_TEXT);
     expect(screen.getByTestId("banner")).toBeVisible();
     expect(screen.getByTestId("presenter").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("presenter-say").textContent).toMatch(/AeroGuard today: the split between HIVE and Ping/);
+    expect(screen.getByTestId("presenter-say").textContent).toContain(`${AIRLINE.shortName} today: the split between HIVE and Ping`);
     await u.keyboard("{Escape}");
     expect(screen.getByTestId("nav")).toBeTruthy();
     await u.click(screen.getByTestId("search"));
@@ -534,11 +536,11 @@ describe("fix pass 2026-11-01", () => {
     expect(screen.getByTestId("persona").value).toBe("premium");
     expect(screen.getByTestId("lab-inputs").textContent).toMatch(/persona.*premium/);
     await runIt(u);
-    expect(api.calls.find((c) => c.method === "POST" && c.path === "/api/run/UC21").body).toEqual({ vertical: "airline", persona: "premium", stream: true });
+    expect(api.calls.find((c) => c.method === "POST" && c.path === "/api/run/UC21").body).toEqual({ vertical: "airlines", persona: "premium", stream: true });
     await u.click(screen.getByTestId("uc-UC9"));
     expect(screen.getByTestId("persona").value).toBe("standard");
     await runIt(u);
-    expect(api.calls.find((c) => c.method === "POST" && c.path === "/api/run/UC9").body).toEqual({ vertical: "airline", persona: "standard", stream: true });
+    expect(api.calls.find((c) => c.method === "POST" && c.path === "/api/run/UC9").body).toEqual({ vertical: "airlines", persona: "standard", stream: true });
     await u.click(screen.getByTestId("uc-UC21"));
     await u.selectOptions(screen.getByTestId("persona"), "standard");
     expect(screen.getByTestId("persona").value).toBe("standard");
@@ -613,7 +615,7 @@ describe("fix pass 2026-11-01", () => {
   test("the header has no REAL / MOCK pill beside the title and no Mode switch", async () => {
     await boot({});
     expect(screen.queryByTestId("mode-badge")).toBeNull();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("AeroGuard Agent Governance Demo Lab");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(LAB_TITLE);
   });
 
   test("keyboard focus stays on the Run button while the run is in flight and after it, and a second press does nothing", async () => {
@@ -871,19 +873,19 @@ describe("risk strip and compare page", () => {
     expect(current()).toEqual(["risk-4"]);
   });
 
-  // The airline pack (Larkspur Air, the default): CONSTRAINED is the lab's own fare rule, shown with its own word, a five-rung strip and a chip in the chat.
+  // The airline pack (the brand file's airline, the default): CONSTRAINED is the lab's own fare rule, shown with its own word, a five-rung strip and a chip in the chat.
   const FARE = { limit: 400, hold: 1500, from: "business", to: "economy" };
   const REASON = "the trip is international (the flag alone narrows it; $380 is not over the $400 limit), so business is narrowed to economy (lab-invented limits)";
   const airlineHops = (decision, extra = {}) => [
-    { n: 1, kind: "llm-plan", verdict: "ok", response: { body: { tool_calls: [{ name: "book_airline_flight", arguments: { flight: "LK 322", cabin: "business" } }] } } },
+    { n: 1, kind: "llm-plan", verdict: "ok", response: { body: { tool_calls: [{ name: "book_airline_flight", arguments: { flight: "PGA322", cabin: "business" } }] } } },
     { n: 2, kind: "authorize-decision", verdict: "ok", request: { body: { subject: "elena.novak", action: "book_airline_flight", context: { act: { sub: "travel-assistant" } } } }, response: { body: { decision, reason: REASON, ...extra } } },
     { n: 3, kind: "tool-dispatched", verdict: "ok", response: { body: { result: { tool: "book_airline_flight", isError: false } } } },
-    { n: 4, kind: "agent-reply", verdict: "ok", response: { body: { reply: "Booked, but in economy instead of business: this trip is international, so the booking rule allows economy only. LK 322 from ORD to Toronto on Friday, confirmation LKR7Q2." } } },
+    { n: 4, kind: "agent-reply", verdict: "ok", response: { body: { reply: "Booked, but in economy instead of business: this trip is international, so the booking rule allows economy only. PGA322 from ORD to Toronto on Friday, confirmation LKR7Q2." } } },
   ];
   const constrainedAnswer = () => answer({
     outcome: "CONSTRAINED", fareRule: FARE, hops: airlineHops("CONSTRAINED", { constraint: { field: "cabin", asked: "business", granted: "economy", because: ["international"], limit: 400 } }),
     constrained: { field: "cabin", asked: "business", granted: "economy", because: ["international"], limit: 400, by: "the lab's fare rule, not a PingOne Authorize outcome" },
-    booking: { flight: "LK 322", from: "ORD", to: "YYZ", fare: 380, international: true, asked: "business", booked: "economy" },
+    booking: { flight: "PGA322", from: "ORD", to: "YYZ", fare: 380, international: true, asked: "business", booked: "economy" },
   });
 
   test("an airline CONSTRAINED run: the card word, a five-rung strip with rung two lit, the seat row, the chat chip, and no phone", async () => {
@@ -907,7 +909,7 @@ describe("risk strip and compare page", () => {
   });
 
   test("an airline hold draws five rungs with rung 4 lit and no chip; a four-pack run keeps four rungs", async () => {
-    await boot({ runAnswer: answer({ outcome: "HITL_REQUIRED", fareRule: FARE, hops: airlineHops("HITL_REQUIRED").slice(0, 2), booking: { flight: "LK 704", from: "ORD", to: "CDG", fare: 2400, international: true, asked: "business", booked: null } }) });
+    await boot({ runAnswer: answer({ outcome: "HITL_REQUIRED", fareRule: FARE, hops: airlineHops("HITL_REQUIRED").slice(0, 2), booking: { flight: "PGA704", from: "ORD", to: "CDG", fare: 2400, international: true, asked: "business", booked: null } }) });
     await runIt(await pick("UC1"));
     await screen.findByTestId("risk-strip");
     expect(screen.getByTestId("risk-strip").querySelectorAll("li")).toHaveLength(5);
